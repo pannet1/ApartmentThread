@@ -13,7 +13,8 @@ import os
 import re
 from bs4 import BeautifulSoup
 
-WIKI_DIR = "/home/pannet1/ApartmentThread/wiki"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WIKI_DIR = os.path.join(REPO_ROOT, "hass")
 
 # The 19 content files in canonical chronological navigation sequence
 PAGE_ORDER = [
@@ -23,7 +24,6 @@ PAGE_ORDER = [
     ("server.html", "Server (SRV)", "Hardware Components"),
     ("thread-router.html", "Thread Router (BR)", "Hardware Components"),
     ("sensor.html", "Presence Sensor (PS)", "Hardware Components"),
-    ("door-sensor.html", "Door Contact Sensor (DS)", "Hardware Components"),
     ("switch.html", "Smart Switch (SW)", "Hardware Components"),
     ("bom.html", "Bill of Materials", "Planning & Procurement"),
     ("inventory.html", "Inventory", "Planning & Procurement"),
@@ -50,7 +50,7 @@ def generate_sidebar(current_page):
 
     html = f'''<aside class="sidebar" data-ui><a href="index.html" class="brand"{brand_current}><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 18 0"/><circle cx="12" cy="12" r="2.5"/><path d="M7.5 12a4.5 4.5 0 0 1 9 0"/></svg></div><div>Apartment Thread<small>Build Wiki · v2.0</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
 <div class="nav-group"><h4>Room Patterns</h4><a href="rooms.html"{cur('rooms.html')}><span>All Rooms &amp; Automations</span></a><a href="pattern-hardware.html"{cur('pattern-hardware.html')}><span>Hardware by Pattern</span></a></div>
-<div class="nav-group"><h4>Hardware Components</h4><a href="server.html"{cur('server.html')}><span>Server</span><span class="badge badge-ok">SRV</span></a><a href="thread-router.html"{cur('thread-router.html')}><span>Thread Router</span><span class="badge badge-ok">BR</span></a><a href="sensor.html"{cur('sensor.html')}><span>Presence Sensor</span><span class="badge badge-warn">PS</span></a><a href="door-sensor.html"{cur('door-sensor.html')}><span>Door Contact Sensor</span><span class="badge badge-warn">DS</span></a><a href="switch.html"{cur('switch.html')}><span>Smart Switch</span><span class="badge badge-warn">SW</span></a></div>
+<div class="nav-group"><h4>Hardware Components</h4><a href="server.html"{cur('server.html')}><span>Server</span><span class="badge badge-ok">SRV</span></a><a href="thread-router.html"{cur('thread-router.html')}><span>Thread Router</span><span class="badge badge-ok">BR</span></a><a href="sensor.html"{cur('sensor.html')}><span>Presence Sensor</span><span class="badge badge-warn">PS</span></a><a href="switch.html"{cur('switch.html')}><span>Smart Switch</span><span class="badge badge-warn">SW</span></a></div>
 <div class="nav-group"><h4>Planning &amp; Procurement</h4><a href="bom.html"{cur('bom.html')}><span>Bill of Materials</span></a><a href="inventory.html"{cur('inventory.html')}><span>Inventory</span><span class="badge badge-accent">6 pending</span></a><a href="open.html"{cur('open.html')}><span>Open Items</span><span class="badge badge-warn">9 open</span></a></div>
 <div class="nav-group"><h4>Installation</h4><a href="install.html"{cur('install.html')}><span>Overview &amp; Sequence</span></a><a href="install-server.html"{cur('install-server.html')}><span>1 · Server Setup</span><span class="badge badge-ok">SRV</span></a><a href="install-thread.html"{cur('install-thread.html')}><span>2 · Thread Border Router</span><span class="badge badge-ok">BR</span></a><a href="install-sensors.html"{cur('install-sensors.html')}><span>3a · Presence Sensor</span><span class="badge badge-warn">PS</span></a><a href="install-door.html"{cur('install-door.html')}><span>3b · Door Sensor</span><span class="badge badge-warn">DS</span></a><a href="install-plates.html"{cur('install-plates.html')}><span>4 · Switch Plates</span><span class="badge badge-warn">SW</span></a><a href="install-commissioning.html"{cur('install-commissioning.html')}><span>5 · Mounting &amp; Tuning</span><span class="badge badge-warn">TUNE</span></a></div>
 <div class="nav-group"><h4>Reference</h4><a href="mounting.html"{cur('mounting.html')}><span>Radar Placement</span></a><a href="sensing.html"{cur('sensing.html')}><span>Radar vs PIR</span></a></div>

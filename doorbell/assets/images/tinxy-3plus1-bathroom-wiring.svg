@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" width="2200" height="1440" font-family="DejaVu Sans, Arial, sans-serif">
+  <rect width="1100" height="720" fill="#0f1419"/>
+
+  <!-- Header -->
+  <text x="36" y="42" fill="#f8fafc" font-size="24" font-weight="700">Tinxy 3+1 Bathroom Wiring (Physical Terminal Order)</text>
+  <text x="36" y="68" fill="#94a3b8" font-size="14">Ch 1: Light (S1 → L1)  |  Ch 2: Exhaust (S2 → L2)  |  Ch 3: Reed Dummy (S3 → L3 empty)  |  Fan Reg (S4 / FAN): Unused</text>
+
+  <!-- Safety Banner -->
+  <rect x="36" y="84" width="1028" height="34" rx="6" fill="#450a0a" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="52" y="106" fill="#fecaca" font-size="13" font-weight="700">MAINS OFF (230V AC): Existing wall switches &amp; reed switch bridge Phase (L) to S1/S2/S3. Use 1,100V wire for reed loop.</text>
+
+  <!-- LEFT: Existing Switch Plate + Reed + Mains -->
+  <rect x="36" y="140" width="270" height="145" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+  <text x="54" y="168" fill="#e2e8f0" font-size="15" font-weight="700">EXISTING SWITCH PLATE</text>
+  <text x="54" y="190" fill="#94a3b8" font-size="12">Already wired to Phase (L)</text>
+  <text x="54" y="220" fill="#fde047" font-size="13" font-weight="700">• Light Switch (L ↔ S1)</text>
+  <text x="54" y="246" fill="#38bdf8" font-size="13" font-weight="700">• Exhaust Switch (L ↔ S2)</text>
+
+  <rect x="36" y="305" width="270" height="145" rx="10" fill="#064e3b" stroke="#10b981" stroke-width="2"/>
+  <text x="54" y="333" fill="#6ee7b7" font-size="15" font-weight="700">REED DOOR SENSOR (2-Wire)</text>
+  <text x="54" y="355" fill="#a7f3d0" font-size="12">Magnet on door (5–10 mm gap)</text>
+  <text x="54" y="385" fill="#ecfdf5" font-size="13" font-weight="700">• Wire 1 → S3</text>
+  <text x="54" y="411" fill="#fca5a5" font-size="13" font-weight="700">• Wire 2 → Phase (L)</text>
+
+  <rect x="36" y="470" width="270" height="125" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="54" y="498" fill="#e2e8f0" font-size="15" font-weight="700">230V AC MAINS</text>
+  <circle cx="68" cy="530" r="5" fill="#ef4444"/>
+  <text x="82" y="535" fill="#f8fafc" font-size="13" font-weight="700">Phase (L) → Terminal L + Switches</text>
+  <circle cx="68" cy="560" r="5" fill="#3b82f6"/>
+  <text x="82" y="565" fill="#f8fafc" font-size="13" font-weight="700">Neutral (N) → Terminal N</text>
+
+  <!-- CENTER: TINXY 3+1 MODULE (Vertical terminal stack) -->
+  <rect x="380" y="136" width="340" height="534" rx="12" fill="#18202c" stroke="#38bdf8" stroke-width="2.5"/>
+  <text x="550" y="164" fill="#f8fafc" font-size="18" font-weight="700" text-anchor="middle">TINXY 3+1 MODULE</text>
+
+  <!-- 2 x BLACK PAIRS (S1..S4 stacked vertically) -->
+  <text x="402" y="190" fill="#cbd5e1" font-size="12" font-weight="700">2 × BLACK PAIRS (Top → Bottom)</text>
+
+  <!-- Black Pair 1: S1 over S2 -->
+  <rect x="402" y="198" width="296" height="84" rx="7" fill="#090d12" stroke="#64748b" stroke-width="1.5"/>
+  <rect x="414" y="206" width="56" height="28" rx="4" fill="#1e293b" stroke="#eab308"/>
+  <text x="442" y="225" fill="#fde047" font-size="13" font-weight="700" text-anchor="middle">S1</text>
+  <text x="484" y="225" fill="#fde047" font-size="12">← Wall Light Switch</text>
+
+  <rect x="414" y="244" width="56" height="28" rx="4" fill="#1e293b" stroke="#38bdf8"/>
+  <text x="442" y="263" fill="#7dd3fc" font-size="13" font-weight="700" text-anchor="middle">S2</text>
+  <text x="484" y="263" fill="#7dd3fc" font-size="12">← Wall Exhaust Switch</text>
+
+  <!-- Black Pair 2: S3 over S4 -->
+  <rect x="402" y="290" width="296" height="84" rx="7" fill="#090d12" stroke="#64748b" stroke-width="1.5"/>
+  <rect x="414" y="298" width="56" height="28" rx="4" fill="#1e293b" stroke="#10b981"/>
+  <text x="442" y="317" fill="#6ee7b7" font-size="13" font-weight="700" text-anchor="middle">S3</text>
+  <text x="484" y="317" fill="#6ee7b7" font-size="12">← Reed Sensor (Dummy Ch)</text>
+
+  <rect x="414" y="336" width="56" height="28" rx="4" fill="#1e293b" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="442" y="355" fill="#64748b" font-size="13" font-weight="700" text-anchor="middle">S4</text>
+  <text x="484" y="355" fill="#64748b" font-size="12">Unused (Fan Sw empty)</text>
+
+  <!-- 3 x GREEN PAIRS (below Black pairs, stacked vertically) -->
+  <text x="402" y="398" fill="#86efac" font-size="12" font-weight="700">3 × GREEN PAIRS (Below Black)</text>
+
+  <!-- Green Pair 1: N over L -->
+  <rect x="402" y="406" width="296" height="80" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.5"/>
+  <rect x="414" y="414" width="56" height="26" rx="4" fill="#14532d" stroke="#3b82f6"/>
+  <text x="442" y="432" fill="#93c5fd" font-size="13" font-weight="700" text-anchor="middle">N</text>
+  <text x="484" y="432" fill="#93c5fd" font-size="12">← 230V Neutral In</text>
+
+  <rect x="414" y="450" width="56" height="26" rx="4" fill="#14532d" stroke="#ef4444"/>
+  <text x="442" y="468" fill="#fca5a5" font-size="13" font-weight="700" text-anchor="middle">L</text>
+  <text x="484" y="468" fill="#fca5a5" font-size="12">← 230V Phase (Live) In</text>
+
+  <!-- Green Pair 2: L1 over L2 -->
+  <rect x="402" y="494" width="296" height="80" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.5"/>
+  <rect x="414" y="502" width="56" height="26" rx="4" fill="#14532d" stroke="#eab308"/>
+  <text x="442" y="520" fill="#fde047" font-size="13" font-weight="700" text-anchor="middle">L1</text>
+  <text x="484" y="520" fill="#fde047" font-size="12">→ Bathroom Light (Ch 1)</text>
+
+  <rect x="414" y="538" width="56" height="26" rx="4" fill="#14532d" stroke="#38bdf8"/>
+  <text x="442" y="556" fill="#7dd3fc" font-size="13" font-weight="700" text-anchor="middle">L2</text>
+  <text x="484" y="556" fill="#7dd3fc" font-size="12">→ Exhaust Fan (Ch 2)</text>
+
+  <!-- Green Pair 3: L3 over FAN -->
+  <rect x="402" y="582" width="296" height="80" rx="7" fill="#052e16" stroke="#22c55e" stroke-width="1.5"/>
+  <rect x="414" y="590" width="56" height="26" rx="4" fill="#1e293b" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="442" y="608" fill="#64748b" font-size="13" font-weight="700" text-anchor="middle">L3</text>
+  <text x="484" y="608" fill="#64748b" font-size="12">EMPTY (Ch 3 Dummy)</text>
+
+  <rect x="414" y="626" width="56" height="26" rx="4" fill="#1e293b" stroke="#64748b" stroke-dasharray="4 3"/>
+  <text x="442" y="644" fill="#64748b" font-size="13" font-weight="700" text-anchor="middle">FAN</text>
+  <text x="484" y="644" fill="#64748b" font-size="12">UNUSED (Fan Reg empty)</text>
+
+  <!-- RIGHT: LOADS (clean, zero crossing) -->
+  <rect x="794" y="365" width="270" height="115" rx="10" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
+  <text x="812" y="395" fill="#fde047" font-size="16" font-weight="700">BATHROOM LIGHT</text>
+  <text x="812" y="423" fill="#fef08a" font-size="13" font-weight="700">• Live ← L1 (Ch 1)</text>
+  <text x="812" y="452" fill="#94a3b8" font-size="12">1st door shut: ON | 2nd: OFF (timer)</text>
+
+  <rect x="794" y="505" width="270" height="115" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+  <text x="812" y="535" fill="#7dd3fc" font-size="16" font-weight="700">EXHAUST FAN</text>
+  <text x="812" y="563" fill="#bae6fd" font-size="13" font-weight="700">• Live ← L2 (Ch 2)</text>
+  <text x="812" y="592" fill="#94a3b8" font-size="12">On/Off relay (FAN reg unused)</text>
+
+  <!-- WIRES (ZERO CROSSINGS!) -->
+  <!-- Phase L Bus on far left -->
+  <line x1="20" y1="215" x2="20" y2="530" stroke="#ef4444" stroke-width="2.5"/>
+  <line x1="20" y1="215" x2="36" y2="215" stroke="#ef4444" stroke-width="2.5"/>
+  <line x1="20" y1="406" x2="36" y2="406" stroke="#ef4444" stroke-width="2.5"/>
+  <line x1="20" y1="530" x2="36" y2="530" stroke="#ef4444" stroke-width="2.5"/>
+
+  <!-- Switches -> S1 (top), S2 (below S1) -->
+  <path d="M 306 218 L 414 218" fill="none" stroke="#eab308" stroke-width="2.5"/>
+  <path d="M 306 244 L 348 244 L 348 258 L 414 258" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+  <!-- Reed -> S3 (below S2, zero crossing!) -->
+  <path d="M 306 380 L 348 380 L 348 312 L 414 312" fill="none" stroke="#10b981" stroke-width="3"/>
+
+  <!-- Mains -> N (top of green) & L (below N) - zero crossing! -->
+  <path d="M 306 530 L 356 530 L 356 463 L 414 463" fill="none" stroke="#ef4444" stroke-width="3"/>
+  <path d="M 306 560 L 340 560 L 340 427 L 414 427" fill="none" stroke="#3b82f6" stroke-width="3"/>
+
+  <!-- L1 -> Light, L2 -> Fan (zero crossing!) -->
+  <path d="M 698 515 L 742 515 L 742 418 L 794 418" fill="none" stroke="#eab308" stroke-width="3"/>
+  <path d="M 698 551 L 794 551" fill="none" stroke="#38bdf8" stroke-width="3"/>
+
+  <text x="36" y="704" fill="#64748b" font-size="12">Standalone (No HASS) · 2-state logic on S3: 1st door shut → ON | 2nd door shut → OFF (with timer).</text>
+</svg>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Overview &mdash; Water Controller</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><div id="reading-progress"></div><div class="wrap"><aside class="sidebar" data-ui><a href="index.html" class="brand" aria-current="page"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div>Water Controller<small>1+2 Apt · Bore + Sump + OHT</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
+<div class="nav-group"><h4>Architecture</h4><a href="index.html" aria-current="page"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">11PM–4AM</span></a></div>
+<div class="nav-group"><h4>Hardware &amp; Build</h4><a href="hardware.html"><span>Hardware &amp; Panel Wiring</span><span class="badge badge-ok">2-PUMP</span></a><a href="hardware.html#roof-unit"><span>&nbsp;&nbsp;&bull; Box 1: Roof Box</span></a><a href="hardware.html#basement-assembly"><span>&nbsp;&nbsp;&bull; Box 2A &amp; 2B: Basement</span></a><a href="bom.html"><span>Bill of Materials</span><span class="badge badge-ok">~₹3,000</span></a><a href="bom.html#rooftop-parts"><span>&nbsp;&nbsp;&bull; Rooftop Parts</span></a><a href="bom.html#basement-parts"><span>&nbsp;&nbsp;&bull; Basement 2-Box Parts</span></a><a href="firmware.html"><span>Firmware &amp; Commissioning</span><span class="badge badge-warn">ESP32</span></a></div>
+</details><div class="sidebar-footer"><div><b>Local-first · Zero Cloud</b></div><div class="license-pill"><span>ESP32 + DS3231 + 25A Contactors</span></div></div></aside>
+<main class="main"><div class="doc wide">
+
+<section class="hero">
+  <div class="folders">
+    <div class="folder-tab" data-reveal>P1 · Borewell Pump</div>
+    <div class="folder-tab" data-reveal>P2 · Sump-to-OHT</div>
+    <div class="folder-tab" data-reveal>CT · Dry-Run Sensor</div>
+    <div class="folder-tab" data-reveal>RTC · Greedy Window</div>
+    <div class="folder-tab" data-reveal>SAFE · Hardwired Cut</div>
+    <div class="folder-front">
+      <h1>Two pumps, one controller, zero dry-run burnouts</h1>
+      <p class="hero-sub">An economical, fool-proof automatic water controller built for typical Indian <strong>1+2 floor apartments</strong> (4&ndash;6 flats sharing one borewell, common ground sump, and roof overhead tank). Combines sealed magnetic float switches, hardwired overflow protection, a non-invasive CT dry-run sensor, and an <strong>11 PM &ndash; 4 AM greedy retry mode</strong> on a single ESP32 + DS3231 panel.</p>
+      <div class="hero-actions">
+        <a class="btn" href="logic.html">Explore Control Logic &rarr;</a>
+        <a class="btn btn-quiet" href="bom.html">Full BOM · ~₹3,000</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="facts">
+  <div class="fact" data-reveal><div class="fact-k">Target Building</div><div class="fact-v">1+2 Floors</div><p class="fact-note">4&ndash;6 flats, ~12&ndash;15 m roof drop.</p></div>
+  <div class="fact" data-reveal><div class="fact-k">Motors Controlled</div><div class="fact-v">2&times; Single-Phase</div><p class="fact-note">Borewell &rarr; Sump &amp; Sump &rarr; OHT.</p></div>
+  <div class="fact" data-reveal><div class="fact-k">Complete Panel BOM</div><div class="fact-v">~₹3,000</div><p class="fact-note">Zero-cloud, 25A contactors included.</p></div>
+  <div class="fact" data-reveal><div class="fact-k">Greedy Retry Window</div><div class="fact-v">11 PM &ndash; 4 AM</div><p class="fact-note">1-hr borewell recovery checks.</p></div>
+</div>
+
+<h2 id="arch">Physical Hardware &amp; Individual Unit Wiring</h2>
+<p>Every physical hardware unit from the BOM and the exact wires connecting them. Click the diagram to open it full-screen.</p>
+<figure class="diagram-card" data-reveal><svg viewBox="0 0 980 580" role="img" aria-label="Individual hardware units wiring diagram: Roof Float, Roof MCU, HC-12 TX/RX, Sump Floats, PC817 Opto, ESP32, DS3231, Hi-Link 5V, 2-Ch Relay, 25A Contactors, Selector Switches, ZMCT103C CT, and Motor Starters">
+  <!-- ================= 1. ROOFTOP UNIT ================= -->
+  <rect x="14" y="14" width="252" height="220" rx="10" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.2"/>
+  <text x="140" y="34" class="t-fg" font-size="11" text-anchor="middle" font-weight="700">ROOFTOP OVERHEAD TANK</text>
+
+  <!-- OHT Tank -->
+  <rect x="26" y="48" width="84" height="145" rx="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+  <rect x="28" y="116" width="80" height="75" rx="4" fill="#3b82f6" fill-opacity="0.18"/>
+  <!-- 3-Wire Float Switch -->
+  <rect x="38" y="138" width="34" height="20" rx="5" fill="#eab308" stroke="var(--ink)" stroke-width="1.2"/>
+  <text x="55" y="151" fill="#111" font-size="7.5" text-anchor="middle" font-weight="700">FLOAT</text>
+  <line x1="72" y1="143" x2="128" y2="143" stroke="#9ca3af" stroke-width="1.6"/>
+  <line x1="72" y1="148" x2="128" y2="148" stroke="#eab308" stroke-width="1.8"/>
+  <line x1="72" y1="153" x2="118" y2="153" stroke="#ef4444" stroke-width="1.4" stroke-dasharray="2 2"/>
+  <rect x="116" y="150" width="5" height="5" fill="#ef4444"/>
+
+  <!-- Roof Mini-MCU -->
+  <rect x="128" y="114" width="60" height="54" rx="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+  <text x="158" y="136" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">ROOF</text>
+  <text x="158" y="148" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">MCU</text>
+  <text x="158" y="160" class="t-mut" font-size="7" text-anchor="middle">5V USB</text>
+
+  <!-- HC-12 TX -->
+  <line x1="188" y1="136" x2="202" y2="136" stroke="#f97316" stroke-width="1.6"/>
+  <rect x="202" y="114" width="52" height="54" rx="5" fill="var(--accent-bg)" stroke="#f97316" stroke-width="1.4"/>
+  <text x="228" y="136" fill="#f97316" font-size="8" text-anchor="middle" font-weight="700">HC-12</text>
+  <text x="228" y="149" class="t-fg" font-size="7.5" text-anchor="middle">433 TX</text>
+  <line x1="244" y1="114" x2="244" y2="86" stroke="#f97316" stroke-width="2.2"/>
+  <circle cx="244" cy="84" r="3" fill="#f97316"/>
+
+  <text x="140" y="218" fill="#22c55e" font-size="8" text-anchor="middle" font-weight="700">NO WIRES DOWN TO BASEMENT</text>
+
+  <!-- 433 MHz RF Link -->
+  <path d="M248 84 Q 305 68, 342 104" stroke="#f97316" stroke-width="2.2" stroke-dasharray="6 4" fill="none"/>
+  <text x="296" y="70" fill="#f97316" font-size="8" text-anchor="middle" font-weight="700">433 MHz</text>
+
+  <!-- ================= 2. BASEMENT SUMP ================= -->
+  <rect x="14" y="264" width="252" height="270" rx="10" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.2"/>
+  <text x="140" y="284" class="t-fg" font-size="11" text-anchor="middle" font-weight="700">BASEMENT SUMP TANK</text>
+  <rect x="26" y="300" width="120" height="214" rx="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+  <rect x="28" y="370" width="116" height="142" rx="4" fill="#3b82f6" fill-opacity="0.18"/>
+
+  <!-- Sump High Float -->
+  <rect x="38" y="324" width="38" height="20" rx="5" fill="#22c55e" stroke="var(--ink)" stroke-width="1.2"/>
+  <text x="57" y="337" fill="#111" font-size="7" text-anchor="middle" font-weight="700">HIGH</text>
+  <line x1="76" y1="329" x2="318" y2="329" stroke="#9ca3af" stroke-width="1.6"/>
+  <line x1="76" y1="335" x2="318" y2="335" stroke="#22c55e" stroke-width="1.8"/>
+  <line x1="76" y1="341" x2="112" y2="341" stroke="#ef4444" stroke-width="1.4" stroke-dasharray="2 2"/>
+  <rect x="110" y="338" width="5" height="5" fill="#ef4444"/>
+
+  <!-- Sump Low Float -->
+  <rect x="38" y="452" width="38" height="20" rx="5" fill="#eab308" stroke="var(--ink)" stroke-width="1.2"/>
+  <text x="57" y="465" fill="#111" font-size="7" text-anchor="middle" font-weight="700">LOW</text>
+  <line x1="76" y1="457" x2="318" y2="457" stroke="#9ca3af" stroke-width="1.6"/>
+  <line x1="76" y1="463" x2="318" y2="463" stroke="#eab308" stroke-width="1.8"/>
+  <line x1="76" y1="469" x2="112" y2="469" stroke="#ef4444" stroke-width="1.4" stroke-dasharray="2 2"/>
+  <rect x="110" y="466" width="5" height="5" fill="#ef4444"/>
+
+  <text x="206" y="322" class="t-mut" font-size="7.5" text-anchor="middle">COM + Signal</text>
+  <text x="206" y="450" class="t-mut" font-size="7.5" text-anchor="middle">COM + Signal</text>
+
+  <!-- ================= 3. BASEMENT CONTROL PANEL ================= -->
+  <rect x="298" y="14" width="468" height="520" rx="12" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="2"/>
+  <text x="532" y="36" class="t-fg" font-size="11.5" text-anchor="middle" font-weight="700">BASEMENT CONTROL PANEL (INDIVIDUAL UNITS)</text>
+
+  <!-- Unit 1: HC-12 RX -->
+  <rect x="318" y="74" width="102" height="62" rx="6" fill="var(--bg-code)" stroke="#f97316" stroke-width="1.4"/>
+  <text x="369" y="96" fill="#f97316" font-size="9" text-anchor="middle" font-weight="700">HC-12 (433 RX)</text>
+  <text x="369" y="112" class="t-mut" font-size="7.5" text-anchor="middle">TX/RX UART</text>
+  <text x="369" y="124" class="t-mut" font-size="7" text-anchor="middle">5V / GND</text>
+  <line x1="342" y1="74" x2="342" y2="54" stroke="#f97316" stroke-width="2.2"/>
+
+  <!-- Unit 2: Hi-Link 5V SMPS -->
+  <rect x="318" y="162" width="102" height="62" rx="6" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.3"/>
+  <text x="369" y="185" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">HI-LINK 5V SMPS</text>
+  <text x="369" y="200" class="t-mut" font-size="7.5" text-anchor="middle">230V AC &rarr; 5V DC</text>
+  <text x="369" y="213" class="t-mut" font-size="7" text-anchor="middle">Powers MCU &amp; Relays</text>
+
+  <!-- Unit 3: PC817 2-Ch Opto -->
+  <rect x="318" y="314" width="102" height="162" rx="6" fill="var(--bg-code)" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="369" y="336" fill="#22c55e" font-size="8.5" text-anchor="middle" font-weight="700">PC817 2-CH OPTO</text>
+  <text x="369" y="352" class="t-mut" font-size="7.5" text-anchor="middle">CH1: Sump High</text>
+  <text x="369" y="366" class="t-mut" font-size="7.5" text-anchor="middle">CH2: Sump Low</text>
+  <text x="369" y="405" class="t-mut" font-size="7" text-anchor="middle">Isolates tank wires</text>
+  <text x="369" y="418" class="t-mut" font-size="7" text-anchor="middle">from ESP32 pins</text>
+
+  <!-- Unit 4: ESP32 DevKit -->
+  <rect x="462" y="74" width="118" height="234" rx="6" fill="var(--bg-code)" stroke="var(--ink)" stroke-width="1.5"/>
+  <text x="521" y="96" class="t-fg" font-size="9.5" text-anchor="middle" font-weight="700">ESP32 DEVKIT</text>
+  <text x="472" y="120" fill="#f97316" font-size="7.5">GPIO26 &larr; HC-12</text>
+  <text x="472" y="148" class="t-mut" font-size="7.5">5V / GND &larr; SMPS</text>
+  <text x="472" y="178" class="t-fg" font-size="7.5">GPIO27 &larr; Opto CH1</text>
+  <text x="472" y="198" class="t-fg" font-size="7.5">GPIO14 &larr; Opto CH2</text>
+  <text x="472" y="226" class="t-fg" font-size="7.5">GPIO21/22 &harr; RTC</text>
+  <text x="472" y="252" fill="#38bdf8" font-size="7.5">GPIO34 &larr; CT</text>
+  <text x="472" y="278" class="t-fg" font-size="7.5">GPIO16 &rarr; Relay 1</text>
+  <text x="472" y="296" class="t-fg" font-size="7.5">GPIO17 &rarr; Relay 2</text>
+
+  <!-- Unit 5: DS3231 RTC -->
+  <rect x="462" y="330" width="118" height="58" rx="6" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.3"/>
+  <text x="521" y="352" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">DS3231 RTC</text>
+  <text x="521" y="367" class="t-mut" font-size="7.5" text-anchor="middle">I2C + CR2032</text>
+  <text x="521" y="380" class="t-mut" font-size="7" text-anchor="middle">11 PM &ndash; 4 AM Clock</text>
+
+  <!-- Unit 6: ZMCT103C CT Module -->
+  <rect x="462" y="408" width="118" height="68" rx="6" fill="var(--bg-code)" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="521" y="430" fill="#38bdf8" font-size="8.5" text-anchor="middle" font-weight="700">ZMCT103C CT</text>
+  <text x="521" y="445" class="t-mut" font-size="7.5" text-anchor="middle">Reads Pump 1 Amps</text>
+  <text x="521" y="458" class="t-mut" font-size="7" text-anchor="middle">(Dry-Run Sensor)</text>
+
+  <!-- Wires inside Panel (Left -> ESP32) -->
+  <path d="M420 105 L462 117" stroke="#f97316" stroke-width="1.6" fill="none"/>
+  <path d="M420 190 L440 190 L440 145 L462 145" stroke="#9ca3af" stroke-width="1.5" fill="none"/>
+  <path d="M420 348 L444 348 L444 175 L462 175" stroke="#22c55e" stroke-width="1.6" fill="none"/>
+  <path d="M420 364 L450 364 L450 195 L462 195" stroke="#eab308" stroke-width="1.6" fill="none"/>
+  <path d="M521 330 L521 308" stroke="#9ca3af" stroke-width="1.6" fill="none"/>
+  <path d="M580 442 L592 442 L592 250 L580 250" stroke="#38bdf8" stroke-width="1.6" fill="none"/>
+
+  <!-- Unit 7: 2-Ch 5V Relay Module -->
+  <rect x="618" y="74" width="130" height="110" rx="6" fill="var(--bg-code)" stroke="#a855f7" stroke-width="1.4"/>
+  <text x="683" y="96" fill="#a855f7" font-size="8.5" text-anchor="middle" font-weight="700">2-CH 5V RELAY</text>
+  <text x="683" y="122" class="t-fg" font-size="8" text-anchor="middle">Relay 1 (Borewell)</text>
+  <text x="683" y="152" class="t-fg" font-size="8" text-anchor="middle">Relay 2 (Sump&rarr;OHT)</text>
+  <text x="683" y="172" class="t-mut" font-size="7" text-anchor="middle">Pilot coil trigger</text>
+
+  <!-- ESP32 -> Relay wires -->
+  <path d="M580 275 L600 275 L600 120 L618 120" stroke="#a855f7" stroke-width="1.8" fill="none"/>
+  <path d="M580 293 L606 293 L606 150 L618 150" stroke="#a855f7" stroke-width="1.8" fill="none"/>
+
+  <!-- Unit 8: 2x 3-Way Selector Switches -->
+  <rect x="618" y="206" width="130" height="86" rx="6" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.3"/>
+  <text x="683" y="226" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">2&times; 3-WAY SELECTOR</text>
+  <text x="683" y="244" class="t-mut" font-size="7.5" text-anchor="middle">MAN / OFF / AUTO</text>
+  <text x="683" y="262" class="t-mut" font-size="7.5" text-anchor="middle">Sel 1 &rarr; Contactor 1</text>
+  <text x="683" y="278" class="t-mut" font-size="7.5" text-anchor="middle">Sel 2 &rarr; Contactor 2</text>
+
+  <!-- Unit 9: 2x 25A AC Contactors -->
+  <rect x="618" y="314" width="130" height="162" rx="6" fill="var(--bg-code)" stroke="#ef4444" stroke-width="1.4"/>
+  <text x="683" y="336" fill="#ef4444" font-size="8.5" text-anchor="middle" font-weight="700">2&times; 25A CONTACTORS</text>
+  <rect x="630" y="352" width="106" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)"/>
+  <text x="683" y="372" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">Contactor 1 (25A)</text>
+  <text x="683" y="386" class="t-mut" font-size="7" text-anchor="middle">A1/A2 Coil + 230V Poles</text>
+  <rect x="630" y="412" width="106" height="46" rx="4" fill="var(--surface)" stroke="var(--ink)"/>
+  <text x="683" y="432" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">Contactor 2 (25A)</text>
+  <text x="683" y="446" class="t-mut" font-size="7" text-anchor="middle">A1/A2 Coil + 230V Poles</text>
+
+  <!-- Relay -> Selector -> Contactor wires -->
+  <path d="M683 184 L683 206" stroke="#ef4444" stroke-width="1.6"/>
+  <path d="M683 292 L683 314" stroke="#ef4444" stroke-width="1.6"/>
+
+  <!-- ================= 4. MOTORS & STARTERS ================= -->
+  <!-- 230V Power wires out of Contactors -->
+  <path d="M736 375 L800 375 L800 130 L820 130" stroke="#ef4444" stroke-width="2.6" fill="none"/>
+  <path d="M736 435 L820 435" stroke="#ef4444" stroke-width="2.6" fill="none"/>
+  <text x="786" y="250" fill="#ef4444" font-size="8" text-anchor="middle" font-weight="700">230V</text>
+
+  <!-- CT Ring on Borewell Live wire -->
+  <circle cx="800" cy="290" r="8" fill="none" stroke="#38bdf8" stroke-width="2.4"/>
+  <path d="M800 298 L800 498 L521 498 L521 476" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>
+  <text x="800" y="276" fill="#38bdf8" font-size="7.5" text-anchor="middle" font-weight="700">CT Ring</text>
+
+  <!-- Pump 1 Starter + Motor -->
+  <rect x="820" y="64" width="146" height="140" rx="8" fill="var(--bg-code)" stroke="var(--border-strong)"/>
+  <text x="893" y="86" class="t-fg" font-size="9.5" text-anchor="middle" font-weight="700">PUMP 1: BOREWELL</text>
+  <rect x="832" y="102" width="122" height="40" rx="4" fill="var(--surface)" stroke="var(--ink)"/>
+  <text x="893" y="120" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">Starter Box</text>
+  <text x="893" y="133" class="t-mut" font-size="7" text-anchor="middle">(Capacitors untouched)</text>
+  <rect x="844" y="156" width="98" height="34" rx="16" fill="var(--accent-bg)" stroke="var(--ink)"/>
+  <text x="893" y="177" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">Bore &rarr; Sump</text>
+
+  <!-- Pump 2 Starter + Motor -->
+  <rect x="820" y="366" width="146" height="140" rx="8" fill="var(--bg-code)" stroke="var(--border-strong)"/>
+  <text x="893" y="388" class="t-fg" font-size="9.5" text-anchor="middle" font-weight="700">PUMP 2: SUMP&rarr;OHT</text>
+  <rect x="832" y="404" width="122" height="40" rx="4" fill="var(--surface)" stroke="var(--ink)"/>
+  <text x="893" y="422" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">Starter Box</text>
+  <text x="893" y="435" class="t-mut" font-size="7" text-anchor="middle">(Capacitors untouched)</text>
+  <rect x="844" y="458" width="98" height="34" rx="16" fill="var(--accent-bg)" stroke="var(--ink)"/>
+  <text x="893" y="479" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">Sump &rarr; OHT</text>
+
+  <!-- Legend -->
+  <text x="16" y="562" class="t-mut" font-size="8.5">Orange = 433 MHz Wireless | Green/Yellow = Isolated Sump Float Loops | Purple = 5V Relay Control | Red = 230V AC Motor Power | Blue = CT Sensor</text>
+</svg><figcaption><b>Individual hardware units &amp; physical connections.</b> Every BOM component is shown as its own module: Roof Float &rarr; Roof MCU &rarr; HC-12 TX &rarr; HC-12 RX &rarr; ESP32 (with DS3231, Hi-Link 5V, PC817 Opto, ZMCT103C CT) &rarr; 2-Ch Relay &rarr; Selector Switches &rarr; 25A Contactors &rarr; Motor Starter Boxes.</figcaption></figure>
+
+<h2 id="subsystems">The five subsystems</h2>
+<p>Every part is off-the-shelf, modular, and field-replaceable with zero cloud dependency.</p>
+
+<div class="index-list">
+  <a class="index-row" href="logic.html#pump1">
+    <span class="idx-id">P1</span>
+    <span class="idx-name">Borewell &rarr; Sump (Greedy Mode)</span>
+    <span class="idx-what">Monitors sump level and motor current. Retries for 45 seconds every hour between 11 PM and 4 AM when groundwater recovers.</span>
+    <span class="idx-cost">CT + Float<small>Dry-Run Safe</small></span>
+  </a>
+  <a class="index-row" href="logic.html#pump2">
+    <span class="idx-id">P2</span>
+    <span class="idx-name">Sump &rarr; Overhead Tank</span>
+    <span class="idx-what">Hysteresis transfer: starts at 30% OHT if sump has water, stops at 90% OHT or if sump runs low.</span>
+    <span class="idx-cost">3&times; Floats<small>Zero Short-Cycle</small></span>
+  </a>
+  <a class="index-row" href="hardware.html#pinmap">
+    <span class="idx-id">MCU</span>
+    <span class="idx-name">ESP32 + DS3231 RTC Brain</span>
+    <span class="idx-what">Battery-backed real-time clock maintains accurate 11 PM &ndash; 4 AM schedule through multi-hour power cuts without Wi-Fi.</span>
+    <span class="idx-cost">~₹350<small>Offline RTC</small></span>
+  </a>
+  <a class="index-row" href="hardware.html#roof-unit">
+    <span class="idx-id">SNS</span>
+    <span class="idx-name">Floats, HC-12 RF &amp; ZMCT103C CT</span>
+    <span class="idx-what">Roof OHT_Low float over 433 MHz HC-12, sump floats via PC817 optocoupler, and non-invasive CT dry-run detection.</span>
+    <span class="idx-cost">~₹1,130<small>Isolated + RF</small></span>
+  </a>
+  <a class="index-row" href="hardware.html#contactors">
+    <span class="idx-id">PWR</span>
+    <span class="idx-name">25A Contactors &amp; Manual Bypass</span>
+    <span class="idx-what">25A 2-pole AC contactors switch 1&ndash;1.5 HP motors safely, paired with 3-way Manual / Off / Auto selector switches.</span>
+    <span class="idx-cost">~₹1,200<small>2&times; 25A + Switches</small></span>
+  </a>
+</div>
+
+<h2 id="sections">Explore the Wiki</h2>
+<div class="facts" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 2rem;">
+  <a class="fact" href="logic.html" style="text-decoration:none; color:inherit;" data-reveal>
+    <div class="fact-k">State Machines</div>
+    <div class="fact-v" style="font-size:1.3rem;">Control Logic &rarr;</div>
+    <p class="fact-note">Greedy 11 PM &ndash; 4 AM retry loop, 45s dry-run guard, and acceptance test table.</p>
+  </a>
+  <a class="fact" href="hardware.html" style="text-decoration:none; color:inherit;" data-reveal>
+    <div class="fact-k">Electrical &amp; Pins</div>
+    <div class="fact-v" style="font-size:1.3rem;">Hardware &amp; Wiring &rarr;</div>
+    <p class="fact-note">ESP32 pinout, hardwired series safety interlocks, and 25A contactor wiring.</p>
+  </a>
+  <a class="fact" href="bom.html" style="text-decoration:none; color:inherit;" data-reveal>
+    <div class="fact-k">Procurement &amp; Pitch</div>
+    <div class="fact-v" style="font-size:1.3rem;">Bill of Materials &rarr;</div>
+    <p class="fact-note">Complete ~₹3,000 parts list and 1+2 apartment association pricing.</p>
+  </a>
+  <a class="fact" href="firmware.html" style="text-decoration:none; color:inherit;" data-reveal>
+    <div class="fact-k">Code &amp; Setup</div>
+    <div class="fact-v" style="font-size:1.3rem;">Firmware &amp; Test &rarr;</div>
+    <p class="fact-note">Production-ready ESP32 sketch, CT calibration, and commissioning checklist.</p>
+  </a>
+</div>
+
+<nav class="pagenav"><span></span><a class="next" href="flow.html"><span class="dir">Next Page</span>Data &amp; Power Flow &rarr;</a></nav><footer class="page-footer"><div>&copy; 2026 Water Controller · Local-first</div><div>1+2 Apartment Dual-Pump Automation</div></footer></div></main></div><button class="theme-btn" id="theme-toggle" aria-label="Toggle colour theme"></button><script src="../assets/theme.js"></script><script src="../assets/motion.js"></script></body></html>

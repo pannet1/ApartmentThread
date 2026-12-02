@@ -23,18 +23,18 @@ Never confuse the top-level wiki navigation with a physical build timeline:
 * The **internal sub-chains** within Hardware Components (`SRV` &rarr; `BR` &rarr; `PS` &rarr; `DS` &rarr; `SW`) and Installation (`Stage 1` &rarr; `Stage 5`) strictly follow the physical build order.
 
 ### The Five Sequential Sections & Content Boundaries:
-1. **Room Patterns (`wiki/rooms.html`, `wiki/pattern-hardware.html`)**
+1. **Room Patterns (`hass/rooms.html`, `hass/pattern-hardware.html`)**
    * *Phase: Requirements & Architecture.*
    * Defines what automations are needed per room (Hallway timers, Study mmWave presence, Bathroom door contact) and how room requirements translate to hardware layers.
    * **STRICT BOUNDARY:** Keep this section focused on human problems, state machine transitions, and acceptance test tables (H-01..05, S-01..06, B-01..06). **PROHIBITED:** Never dump raw Home Assistant YAML configurations here. Link forward to Stage 5 Commissioning (`install-commissioning.html#automations`) for deployment YAML.
-2. **Hardware Components (`server.html` &rarr; `thread-router.html` &rarr; `sensor.html` &rarr; `door-sensor.html` &rarr; `switch.html`)**
+2. **Hardware Components (`server.html` &rarr; `thread-router.html` &rarr; `sensor.html` &rarr; `switch.html`)**
    * *Phase: Hardware Specifications & Pinouts.*
    * **Must strictly follow the physical build order:**
      * `server.html` (`SRV-1`): Radxa Zero 3E host SBC, power, and storage.
      * `thread-router.html` (`BR-1`): M5Stack ESP32-H2 802.15.4 radio on 3.3V UART2.
      * `sensor.html` (`PS-1`): Sentinel mmWave radar (LD2410S + XIAO nRF52840).
-     * `door-sensor.html` (`DS-1`): Matter-over-Thread door contact sensor (XIAO ESP32-C6).
      * `switch.html` (`SW-1`): Tinxy 4+1 modular switch plates with fan regulators.
+   * **Note:** `doorbell/` (`doorbell/index.html` for Calling Bell & Talking Clock, `doorbell/door-sensor.html` for DS-1) is a separate, standalone division with its own UI and no Home Assistant server dependency; do not mix `hass/` and `doorbell/` navigation.
    * **STRICT BOUNDARY:** **PROHIBITED:** Never put multi-step testing sequences, installation checklists, or commissioning procedures on component pages. Link to the corresponding `install-*.html` stage instead.
 3. **Planning & Procurement (`bom.html` &rarr; `inventory.html` &rarr; `open.html`)**
    * *Phase: Budget, Sourcing & Verification Gates.*
@@ -56,7 +56,7 @@ Never confuse the top-level wiki navigation with a physical build timeline:
 Every page must have clean `<nav class="pagenav">` links preserving the exact unbroken architectural loop:
 ```
 index.html ──► rooms.html ──► pattern-hardware.html
-           ──► server.html ──► thread-router.html ──► sensor.html ──► door-sensor.html ──► switch.html
+           ──► server.html ──► thread-router.html ──► sensor.html ──► switch.html
            ──► bom.html ──► inventory.html ──► open.html
            ──► install.html ──► install-server.html (Stage 1) ──► install-thread.html (Stage 2)
            ──► install-sensors.html (Stage 3a) ──► install-door.html (Stage 3b) ──► install-plates.html (Stage 4) ──► install-commissioning.html (Stage 5)
@@ -71,19 +71,19 @@ To eliminate conflicting documentation and prevent maintenance churn, every type
 
 | Information Domain | Single Source of Truth (SSOT) | Prohibited Duplication |
 | :--- | :--- | :--- |
-| **BOM, Pricing & Sourcing** | `wiki/bom.html` & `wiki/assets/state.json` | **DO NOT** maintain price tables in component pages (`sensor.html`, `server.html`, etc.). Link to `bom.html` instead. |
-| **Project & Gate State** | `wiki/assets/state.json` (synced via `scripts/sync_state.py`) | **DO NOT** hardcode status numbers (e.g. "9 open", "12 items") into body paragraphs or headings. |
+| **BOM, Pricing & Sourcing** | `hass/bom.html` & `hass/assets/state.json` | **DO NOT** maintain price tables in component pages (`sensor.html`, `server.html`, etc.). Link to `bom.html` instead. |
+| **Project & Gate State** | `hass/assets/state.json` (synced via `scripts/sync_state.py`) | **DO NOT** hardcode status numbers (e.g. "9 open", "12 items") into body paragraphs or headings. |
 | **Hardware Pinouts & Wiring** | Component specs (`server.html`, `thread-router.html`, `sensor.html`) | **DO NOT** duplicate 30-pin header tables inside `install-*.html`. Link to the component spec anchor. |
-| **Automation Logic & State Machines** | `wiki/rooms.html` | **DO NOT** clutter requirements pages with raw YAML code blocks or redefine state machines in installation guides. Link to `install-commissioning.html` for deployment YAML. |
-| **Deployment Automations (YAML)** | `wiki/install-commissioning.html` | **DO NOT** duplicate YAML configuration snippets across wiki pages. Maintain collapsible, copy-paste ready blocks in Stage 5. |
-| **Testing & Commissioning Steps** | `wiki/install-*.html` (Installation stages) | **DO NOT** put multi-step testing sequences or commissioning procedures in component spec pages (`thread-router.html`, etc.). |
-| **Lab Inventory** | `wiki/inventory.html` & `wiki/assets/inventory.json` | **DO NOT** hardcode uncommitted spare parts outside inventory. |
+| **Automation Logic & State Machines** | `hass/rooms.html` | **DO NOT** clutter requirements pages with raw YAML code blocks or redefine state machines in installation guides. Link to `install-commissioning.html` for deployment YAML. |
+| **Deployment Automations (YAML)** | `hass/install-commissioning.html` | **DO NOT** duplicate YAML configuration snippets across wiki pages. Maintain collapsible, copy-paste ready blocks in Stage 5. |
+| **Testing & Commissioning Steps** | `hass/install-*.html` (Installation stages) | **DO NOT** put multi-step testing sequences or commissioning procedures in component spec pages (`thread-router.html`, etc.). |
+| **Lab Inventory** | `hass/inventory.html` & `hass/assets/inventory.json` | **DO NOT** hardcode uncommitted spare parts outside inventory. |
 
 ---
 
 ## 4. Home Page Dashboard Integrity
 
-The home page (`wiki/index.html`) is a **permanent executive dashboard and project directory**.
+The home page (`hass/index.html`) is a **permanent executive dashboard and project directory**.
 * **STRICT PROHIBITION:** Never put volatile project statuses (`ready to buy`, `on bench`, `bench build`, `unblocked`, `in stock`) on the home page.
 * Component index rows must describe **permanent architectural specifications and standard catalog BOM budgets** (e.g. `₹2,462` <small>Matter over Thread</small>).
 * "Explore the Wiki" directory cards must provide **evergreen functional summaries**, never ephemeral counts like "(2 resolved, 9 open)".
@@ -93,7 +93,7 @@ The home page (`wiki/index.html`) is a **permanent executive dashboard and proje
 
 ## 5. Structural & Formatting Uniformity Standards
 
-Every page in `wiki/` must adhere to these exact structural conventions:
+Every page in `hass/` and `doorbell/` must adhere to these exact structural conventions:
 
 ### A. Title Tag Format
 Must strictly follow: `<Page Title> &mdash; Apartment Thread`
@@ -130,7 +130,6 @@ Must strictly feature the 5 nav-groups in chronological order with exact badges:
     <a href="server.html"><span>Server</span><span class="badge badge-ok">SRV</span></a>
     <a href="thread-router.html"><span>Thread Router</span><span class="badge badge-ok">BR</span></a>
     <a href="sensor.html"><span>Presence Sensor</span><span class="badge badge-warn">PS</span></a>
-    <a href="door-sensor.html"><span>Door Contact Sensor</span><span class="badge badge-warn">DS</span></a>
     <a href="switch.html"><span>Smart Switch</span><span class="badge badge-warn">SW</span></a>
   </div>
   <div class="nav-group">
@@ -171,29 +170,29 @@ Must strictly feature the 5 nav-groups in chronological order with exact badges:
    * Calling `mare-browser` spawns lingering headless Chromium processes that cause memory exhaustion and hang task sessions.
    * All HTML parsing, DOM validation, link checking, and state verification **MUST** be performed via CLI Python scripts.
 2. **Automated Verification After Edits:**
-   * Whenever files in `wiki/` are modified, always execute:
+   * Whenever files in `hass/` or `doorbell/` are modified, always execute:
      ```bash
      python3 scripts/sync_state.py
      ```
    * Always verify link integrity across the repository:
      ```bash
      python3 -c '
-     import glob, re, os, sys
+     import glob, re, os
      from urllib.parse import urlparse
-     files = glob.glob("wiki/*.html")
-     anchors = {os.path.basename(f): set(re.findall(r"id=[\"\x27]([^\x27\"\s>]+)[\"\x27]", open(f).read())) for f in files}
+     files = sorted(glob.glob("hass/*.html") + glob.glob("doorbell/*.html"))
+     anchors = {os.path.normpath(f): set(re.findall(r"id=[\"\x27]([^\x27\"\s>]+)[\"\x27]", open(f).read())) for f in files}
      broken = []
      for f in files:
          raw = open(f).read()
          content = re.sub(r"<script.*?</script>", "", raw, flags=re.DOTALL)
-         for l in re.findall(r"href=[\"\x27]([^\x27\"\s>]+)[\"\x27]", content):
+         for l in re.findall(r"(?:href|src)=[\"\x27]([^\x27\"\s>]+)[\"\x27]", content):
              if l.startswith(("#", "http://", "https://", "mailto:", "javascript:")):
-                 if l.startswith("#") and l[1:] not in anchors[os.path.basename(f)]:
+                 if l.startswith("#") and l[1:] not in anchors[os.path.normpath(f)]:
                      broken.append((f, l))
                  continue
              p = urlparse(l)
-             tf = os.path.join("wiki", p.path)
-             if not os.path.exists(tf) or (p.fragment and p.fragment not in anchors.get(p.path, set())):
+             tf = os.path.normpath(os.path.join(os.path.dirname(f), p.path))
+             if not os.path.exists(tf) or (p.fragment and p.fragment not in anchors.get(tf, set())):
                  broken.append((f, l))
      assert not broken, f"Broken links: {broken}"
      print(f"Verified {len(files)} files: 0 broken links.")

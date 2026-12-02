@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hardware &amp; Wiring &mdash; Water Controller</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><div id="reading-progress"></div><div class="wrap"><aside class="sidebar" data-ui><a href="index.html" class="brand"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div>Water Controller<small>1+2 Apt · Bore + Sump + OHT</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
+<div class="nav-group"><h4>Architecture</h4><a href="index.html"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">11PM–4AM</span></a></div>
+<div class="nav-group"><h4>Hardware &amp; Build</h4><a href="hardware.html" aria-current="page"><span>Hardware &amp; Panel Wiring</span><span class="badge badge-ok">2-PUMP</span></a><a href="hardware.html#roof-unit"><span>&nbsp;&nbsp;&bull; Box 1: Roof Box</span></a><a href="hardware.html#basement-assembly"><span>&nbsp;&nbsp;&bull; Box 2A &amp; 2B: Basement</span></a><a href="bom.html"><span>Bill of Materials</span><span class="badge badge-ok">~₹3,000</span></a><a href="bom.html#rooftop-parts"><span>&nbsp;&nbsp;&bull; Rooftop Parts</span></a><a href="bom.html#basement-parts"><span>&nbsp;&nbsp;&bull; Basement 2-Box Parts</span></a><a href="firmware.html"><span>Firmware &amp; Commissioning</span><span class="badge badge-warn">ESP32</span></a></div>
+</details><div class="sidebar-footer"><div><b>Local-first · Zero Cloud</b></div><div class="license-pill"><span>ESP32 + DS3231 + 25A Contactors</span></div></div></aside>
+<main class="main"><div class="doc wide">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Wiki</a> &rsaquo; <span>Hardware &amp; Build</span> &rsaquo; <span>Hardware &amp; Panel Wiring</span></nav>
+<h1>Electrician Wiring &amp; Assembly Sheet</h1>
+<p class="lede">Hand this printed sheet + the parts bag to the electrician. Follow each wire line-by-line from terminal to terminal. <button class="no-print" onclick="window.print()" style="margin-left:8px;padding:4px 10px;border-radius:6px;border:1px solid var(--border-strong);background:var(--accent-bg);color:var(--ink);cursor:pointer;font-weight:700;">Print Sheet (A4)</button></p>
+
+<div class="box danger"><span class="label">Safety Rule</span><p>Keep 230V AC wires on the right side (contactors &amp; switches) and 5V/3.3V sensor wires on the left side. Never connect 230V AC to any float switch.</p></div>
+
+<!-- ===================================================================== -->
+<h2 id="roof-unit">BOX 1: ROOF BOX (115&times;90&times;55 mm IP65)</h2>
+<p>Mount above roof water level with both <strong>PG7 glands facing DOWN</strong>. Leave the 433 MHz spring antenna <strong>inside</strong> the plastic box.</p>
+
+<figure class="diagram-card" data-reveal><svg viewBox="0 0 840 340" role="img" aria-label="Box 1 Roof Box wire-by-wire diagram">
+  <rect x="14" y="14" width="812" height="312" rx="12" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.5"/>
+  <text x="420" y="36" class="t-fg" font-size="11.5" text-anchor="middle" font-weight="700">BOX 1: ROOF TRANSMITTER (7&times;9 cm BLUE PCB INSIDE 115&times;90&times;55 mm BOX)</text>
+
+  <!-- Float -->
+  <rect x="30" y="64" width="180" height="206" rx="8" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.4"/>
+  <text x="120" y="86" class="t-fg" font-size="10" text-anchor="middle" font-weight="700">1. OHT_LOW FLOAT</text>
+  <rect x="60" y="100" width="120" height="38" rx="6" fill="#eab308" stroke="var(--ink)"/>
+  <text x="120" y="123" fill="#111" font-size="8.5" text-anchor="middle" font-weight="700">Inside Roof Tank</text>
+  <text x="44" y="168" class="t-fg" font-size="9" font-weight="700">COM (Blue)</text>
+  <text x="44" y="204" class="t-fg" font-size="9" font-weight="700">NO (Yellow)</text>
+  <text x="44" y="240" fill="#ef4444" font-size="9" font-weight="700">NC (Red) &rarr; CAP</text>
+
+  <!-- Wires Float -> MCU -->
+  <line x1="210" y1="165" x2="330" y2="165" stroke="#9ca3af" stroke-width="2.2"/>
+  <line x1="210" y1="201" x2="330" y2="201" stroke="#eab308" stroke-width="2.2"/>
+  <rect x="230" y="176" width="84" height="44" rx="5" fill="var(--accent-bg)" stroke="var(--accent)"/>
+  <text x="272" y="194" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">10k&Omega; &rarr; 3.3V</text>
+  <text x="272" y="210" class="t-mut" font-size="7.5" text-anchor="middle">100nF &rarr; GND</text>
+
+  <!-- 5V USB -->
+  <rect x="330" y="54" width="210" height="54" rx="8" fill="var(--surface)" stroke="#ef4444" stroke-width="1.3"/>
+  <text x="435" y="75" class="t-fg" font-size="9.5" text-anchor="middle" font-weight="700">2. 5V USB ADAPTER</text>
+  <text x="435" y="93" class="t-mut" font-size="8" text-anchor="middle">+5V (Red) &amp; GND (Black) + 100&micro;F Cap</text>
+  <path d="M390 108 L390 128" stroke="#ef4444" stroke-width="2.2"/>
+  <path d="M480 108 L480 128" stroke="#9ca3af" stroke-width="2.2"/>
+  <path d="M390 118 L665 118 L665 128" stroke="#ef4444" stroke-width="2"/>
+
+  <!-- ESP32-C3 -->
+  <rect x="330" y="128" width="210" height="148" rx="8" fill="var(--accent-bg)" stroke="var(--ink)" stroke-width="1.6"/>
+  <text x="435" y="148" class="t-fg" font-size="10" text-anchor="middle" font-weight="700">3. ESP32-C3 SUPERMINI</text>
+  <text x="342" y="169" class="t-fg" font-size="8.5" font-weight="700">GND &larr; Float COM</text>
+  <text x="342" y="205" fill="#eab308" font-size="8.5" font-weight="700">GPIO4 &larr; Float NO</text>
+  <text x="342" y="236" class="t-mut" font-size="8">5V / GND &larr; USB</text>
+  <text x="528" y="169" fill="#f97316" font-size="8.5" text-anchor="end" font-weight="700">TX &rarr;</text>
+  <text x="528" y="199" fill="#f97316" font-size="8.5" text-anchor="end" font-weight="700">RX &larr;</text>
+  <text x="528" y="229" class="t-fg" font-size="8.5" text-anchor="end" font-weight="700">GPIO5 &rarr;</text>
+
+  <!-- UART wires -->
+  <line x1="540" y1="165" x2="606" y2="165" stroke="#f97316" stroke-width="2.2"/>
+  <line x1="540" y1="195" x2="606" y2="195" stroke="#f97316" stroke-width="2.2"/>
+  <line x1="540" y1="225" x2="606" y2="225" stroke="#9ca3af" stroke-width="2"/>
+
+  <!-- HC-12 TX -->
+  <rect x="606" y="128" width="196" height="148" rx="8" fill="var(--surface)" stroke="#f97316" stroke-width="1.6"/>
+  <text x="704" y="148" fill="#f97316" font-size="10" text-anchor="middle" font-weight="700">4. HC-12 (433 TX)</text>
+  <text x="620" y="169" class="t-fg" font-size="8.5">RXD &larr; MCU TX</text>
+  <text x="620" y="199" class="t-fg" font-size="8.5">TXD &rarr; MCU RX</text>
+  <text x="620" y="229" class="t-fg" font-size="8.5">SET &larr; GPIO5</text>
+  <text x="620" y="255" class="t-mut" font-size="8">VCC: 5V | GND: 0V</text>
+  <line x1="772" y1="128" x2="772" y2="70" stroke="#f97316" stroke-width="3"/>
+  <circle cx="772" cy="66" r="4" fill="#f97316"/>
+  <text x="772" y="54" fill="#f97316" font-size="8" text-anchor="middle" font-weight="700">ANTENNA</text>
+
+  <!-- Bottom Glands -->
+  <rect x="66" y="286" width="130" height="24" rx="4" fill="var(--surface)" stroke="var(--ink)"/>
+  <text x="131" y="302" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">PG7 Gland 1: Float</text>
+  <rect x="370" y="286" width="130" height="24" rx="4" fill="var(--surface)" stroke="#ef4444"/>
+  <text x="435" y="302" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">PG7 Gland 2: 5V USB</text>
+</svg></figure>
+
+<div class="scroll"><table><thead><tr><th>Wire #</th><th>From (Part &amp; Pin)</th><th>To (Part &amp; Pin)</th><th>Extra Component</th></tr></thead><tbody>
+<tr><td><strong>1</strong></td><td><strong>5V USB</strong> <code>+5V</code> (Red)</td><td><strong>ESP32-C3</strong> <code>5V</code> + <strong>HC-12</strong> <code>VCC</code></td><td>Solder <code>100 &micro;F</code> (+) to 5V, (&minus;) to GND</td></tr>
+<tr><td><strong>2</strong></td><td><strong>5V USB</strong> <code>GND</code> (Black)</td><td><strong>ESP32-C3</strong> <code>GND</code> + <strong>HC-12</strong> <code>GND</code></td><td>Common GND rail on <code>7&times;9 cm</code> PCB</td></tr>
+<tr><td><strong>3</strong></td><td><strong>OHT_Low Float</strong> <code>COM</code> (Blue)</td><td><strong>Screw Terminal</strong> &rarr; <code>GND</code></td><td>&mdash;</td></tr>
+<tr><td><strong>4</strong></td><td><strong>OHT_Low Float</strong> <code>NO</code> (Yellow)</td><td><strong>Screw Terminal</strong> &rarr; <strong>ESP32-C3</strong> <code>GPIO4</code></td><td><code>10 k&Omega;</code> to <code>3.3V</code> + <code>100 nF</code> to <code>GND</code></td></tr>
+<tr><td><strong>5</strong></td><td><strong>OHT_Low Float</strong> <code>NC</code> (Red)</td><td><em>Not connected</em></td><td>Tape / heat-shrink cap</td></tr>
+<tr><td><strong>6</strong></td><td><strong>ESP32-C3</strong> <code>TX</code> / <code>RX</code></td><td><strong>HC-12</strong> <code>RXD</code> / <code>TXD</code></td><td>Crossed (TX&rarr;RXD, RX&rarr;TXD)</td></tr>
+<tr><td><strong>7</strong></td><td><strong>ESP32-C3</strong> <code>GPIO5</code></td><td><strong>HC-12</strong> <code>SET</code></td><td>&mdash;</td></tr>
+</tbody></table></div>
+
+<div class="facts">
+  <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/esp32-c3-board.jpg" alt="ESP32-C3 SuperMini" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">ESP32-C3</div></figure>
+  <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/perfboard-example.jpg" alt="7x9 cm Zero PCB" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">7&times;9 cm Zero PCB</div></figure>
+  <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/electrolytic-cap.jpg" alt="100uF Capacitor" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">100 &micro;F + Passives</div></figure>
+  <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/ip65-junction-box.jpg" alt="IP65 Junction Box" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">IP65 Rain Box</div></figure>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="basement-assembly">BOX 2A &amp; 2B: BASEMENT 2-BOX SPLIT</h2>
+<p>Keep low-voltage electronics and 230V motor contactors in <strong>two separate boxes</strong>: <strong>Box 2A</strong> (<code>120&times;200&times;75 mm</code> IP65 ABS) holds the <code>7&times;9 cm</code> ESP32 brain PCB; <strong>Box 2B</strong> (standard <code>8-Way PVC DIN DB</code>) holds the 25A contactors and selector switches. Only <strong>5 thin wires</strong> connect them.</p>
+
+<figure class="diagram-card" data-reveal><svg viewBox="0 0 880 390" role="img" aria-label="Box 2A and Box 2B Basement 2-box split wire-by-wire diagram">
+  <rect x="14" y="14" width="852" height="362" rx="12" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.5"/>
+  <text x="440" y="36" class="t-fg" font-size="11.5" text-anchor="middle" font-weight="700">BASEMENT 2-BOX SPLIT (BOX 2A: BRAIN BOX | BOX 2B: 8-WAY DIN DB CONTACTOR BOX)</text>
+
+  <!-- Left: BOX 2A -->
+  <rect x="28" y="50" width="468" height="264" rx="9" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="1.5"/>
+  <text x="262" y="68" class="t-fg" font-size="9.5" text-anchor="middle" font-weight="700">BOX 2A: BRAIN BOX (120&times;200&times;75 mm ABS &mdash; 7&times;9 cm PCB)</text>
+
+  <rect x="42" y="80" width="128" height="64" rx="6" fill="var(--surface)" stroke="#ef4444" stroke-width="1.3"/>
+  <text x="106" y="100" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">HI-LINK 5V SMPS</text>
+  <text x="106" y="115" class="t-mut" font-size="7.5" text-anchor="middle">1A Fuse &larr; 230V L/N</text>
+  <text x="106" y="130" class="t-fg" font-size="7.5" text-anchor="middle">+5V / GND (+100&micro;F)</text>
+
+  <rect x="42" y="158" width="128" height="64" rx="6" fill="var(--surface)" stroke="#f97316" stroke-width="1.4"/>
+  <text x="106" y="178" fill="#f97316" font-size="8.5" text-anchor="middle" font-weight="700">HC-12 (433 RX)</text>
+  <text x="106" y="193" class="t-mut" font-size="7.5" text-anchor="middle">TXD &rarr; GPIO26</text>
+  <text x="106" y="208" class="t-mut" font-size="7.5" text-anchor="middle">RXD &larr; GPIO25</text>
+
+  <rect x="42" y="236" width="128" height="64" rx="6" fill="var(--surface)" stroke="#22c55e" stroke-width="1.4"/>
+  <text x="106" y="256" fill="#22c55e" font-size="8.5" text-anchor="middle" font-weight="700">PC817 2-CH OPTO</text>
+  <text x="106" y="271" class="t-mut" font-size="7.5" text-anchor="middle">IN1/IN2 &larr; Sump Floats</text>
+  <text x="106" y="286" class="t-mut" font-size="7.5" text-anchor="middle">V1/V2 &rarr; GPIO27/14</text>
+
+  <rect x="200" y="80" width="142" height="142" rx="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
+  <text x="271" y="100" class="t-fg" font-size="9.5" text-anchor="middle" font-weight="700">ESP32 DEVKIT V1</text>
+  <text x="271" y="118" class="t-mut" font-size="7.5" text-anchor="middle">5V / GND &larr; Hi-Link</text>
+  <text x="271" y="136" class="t-fg" font-size="7.5" text-anchor="middle">GPIO26/25 &harr; HC-12</text>
+  <text x="271" y="154" class="t-fg" font-size="7.5" text-anchor="middle">GPIO27/14 &larr; PC817</text>
+  <text x="271" y="172" class="t-fg" font-size="7.5" text-anchor="middle">GPIO21/22 &harr; DS3231</text>
+  <text x="271" y="190" fill="#38bdf8" font-size="7.5" text-anchor="middle">GPIO34 &larr; ZMCT103C</text>
+  <text x="271" y="208" fill="#a855f7" font-size="7.5" text-anchor="middle">GPIO16/17 &rarr; Relays</text>
+
+  <rect x="200" y="236" width="142" height="64" rx="6" fill="var(--surface)" stroke="#38bdf8" stroke-width="1.3"/>
+  <text x="271" y="256" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">DS3231 + ZMCT103C</text>
+  <text x="271" y="272" class="t-mut" font-size="7.5" text-anchor="middle">SDA/SCL &harr; 21/22</text>
+  <text x="271" y="287" fill="#38bdf8" font-size="7.5" text-anchor="middle">Pump 1 Live thru Ring</text>
+
+  <rect x="366" y="110" width="116" height="112" rx="6" fill="var(--surface)" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="424" y="132" fill="#a855f7" font-size="8.5" text-anchor="middle" font-weight="700">2-CH 5V RELAY</text>
+  <text x="424" y="152" class="t-fg" font-size="7.5" text-anchor="middle">IN1/IN2 &larr; 16/17</text>
+  <text x="424" y="172" class="t-mut" font-size="7.5" text-anchor="middle">NO1 &rarr; Selector 1</text>
+  <text x="424" y="192" class="t-mut" font-size="7.5" text-anchor="middle">NO2 &rarr; Selector 2</text>
+
+  <line x1="170" y1="112" x2="200" y2="112" stroke="#ef4444" stroke-width="1.6"/>
+  <line x1="170" y1="190" x2="200" y2="136" stroke="#f97316" stroke-width="1.6"/>
+  <line x1="170" y1="268" x2="200" y2="154" stroke="#22c55e" stroke-width="1.6"/>
+  <line x1="271" y1="222" x2="271" y2="236" stroke="#38bdf8" stroke-width="1.6"/>
+  <line x1="342" y1="166" x2="366" y2="152" stroke="#a855f7" stroke-width="1.8"/>
+
+  <!-- Right: BOX 2B -->
+  <rect x="516" y="50" width="336" height="264" rx="9" fill="var(--surface)" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="684" y="68" fill="#ef4444" font-size="9.5" text-anchor="middle" font-weight="700">BOX 2B: 8-WAY DIN DB CONTACTOR BOX</text>
+
+  <rect x="532" y="80" width="304" height="64" rx="6" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.3"/>
+  <text x="684" y="100" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">2&times; 3-WAY SELECTOR SWITCHES (ON LID)</text>
+  <text x="684" y="118" class="t-mut" font-size="7.5" text-anchor="middle">AUTO = Relay NO | MAN = Direct 230V L | OFF = Open</text>
+  <text x="684" y="133" class="t-mut" font-size="7.5" text-anchor="middle">Common Out &rarr; Contactor A1</text>
+  <line x1="482" y1="172" x2="532" y2="118" stroke="#ef4444" stroke-width="1.8"/>
+
+  <rect x="532" y="162" width="144" height="136" rx="6" fill="var(--bg-code)" stroke="#ef4444" stroke-width="1.4"/>
+  <text x="604" y="182" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">25A CONTACTOR 1</text>
+  <text x="604" y="200" class="t-mut" font-size="7.5" text-anchor="middle">A1 &larr; Sel 1 | A2 &larr; N</text>
+  <text x="604" y="218" class="t-mut" font-size="7.5" text-anchor="middle">L1/L2 &larr; 230V MCB</text>
+  <text x="604" y="236" class="t-fg" font-size="7.5" text-anchor="middle">T1/T2 &rarr; Bore Starter</text>
+  <text x="604" y="256" fill="#38bdf8" font-size="7.5" text-anchor="middle">(T1 thru CT Ring)</text>
+
+  <rect x="692" y="162" width="144" height="136" rx="6" fill="var(--bg-code)" stroke="#ef4444" stroke-width="1.4"/>
+  <text x="764" y="182" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">25A CONTACTOR 2</text>
+  <text x="764" y="200" class="t-mut" font-size="7.5" text-anchor="middle">A1 &larr; Sel 2 | A2 &larr; N</text>
+  <text x="764" y="218" class="t-mut" font-size="7.5" text-anchor="middle">L1/L2 &larr; 230V MCB</text>
+  <text x="764" y="236" class="t-fg" font-size="7.5" text-anchor="middle">T1/T2 &rarr; OHT Starter</text>
+
+  <line x1="604" y1="144" x2="604" y2="162" stroke="#ef4444" stroke-width="1.8"/>
+  <line x1="764" y1="144" x2="764" y2="162" stroke="#ef4444" stroke-width="1.8"/>
+
+  <!-- Bottom Glands -->
+  <rect x="58" y="328" width="110" height="26" rx="4" fill="var(--surface)" stroke="#22c55e"/>
+  <text x="113" y="345" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">PG9: Sump Floats</text>
+  <rect x="260" y="328" width="130" height="26" rx="4" fill="var(--surface)" stroke="#ef4444"/>
+  <text x="325" y="345" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">PG9: 230V MCB In</text>
+  <rect x="536" y="328" width="136" height="26" rx="4" fill="var(--surface)" stroke="#ef4444"/>
+  <text x="604" y="345" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">PG9: Bore Starter</text>
+  <rect x="696" y="328" width="140" height="26" rx="4" fill="var(--surface)" stroke="#ef4444"/>
+  <text x="766" y="345" class="t-fg" font-size="8" text-anchor="middle" font-weight="700">PG9: OHT Starter</text>
+</svg></figure>
+
+<h3>Box 2A &mdash; Low-Voltage Brain Box (Wire First)</h3>
+<figure class="diagram-card" data-reveal><img src="assets/images/basement-lv-pcb-wired.jpg" alt="Low-voltage ESP32 brain board wired on 7x9 cm blue Zero PCB with color-coded wires" style="width:100%;height:auto;border-radius:8px;" loading="lazy"><figcaption><b>Part A Visual Layout (7&times;9 cm Blue Zero PCB).</b> Red/Black = 5V &amp; GND | Orange = HC-12 UART | Green = PC817 Sump Floats | Blue = DS3231 &amp; CT | Purple = Relay Triggers.</figcaption></figure>
+<div class="scroll"><table><thead><tr><th>#</th><th>From (Part &amp; Pin)</th><th>To (Part &amp; Pin)</th><th>Notes</th></tr></thead><tbody>
+<tr><td><strong>1</strong></td><td><strong>Hi-Link</strong> <code>+Vo (5V)</code> / <code>-Vo (GND)</code></td><td><strong>ESP32</strong> <code>5V/GND</code>, <strong>HC-12</strong>, <strong>Relay</strong>, <strong>DS3231</strong>, <strong>CT</strong></td><td>Solder <code>100 &micro;F</code> cap across 5V &amp; GND</td></tr>
+<tr><td><strong>2</strong></td><td><strong>HC-12 RX</strong> <code>TXD</code> / <code>RXD</code></td><td><strong>ESP32</strong> <code>GPIO26</code> / <code>GPIO25</code></td><td>Keep spring antenna inside ABS box</td></tr>
+<tr><td><strong>3</strong></td><td><strong>Sump_High Float</strong> (<code>COM/NC</code>) + 5V</td><td><strong>PC817 Input</strong> <code>IN1 / GND</code></td><td><code>PC817 V1</code> &rarr; <strong>ESP32</strong> <code>GPIO27</code></td></tr>
+<tr><td><strong>4</strong></td><td><strong>Sump_Low Float</strong> (<code>COM/NO</code>) + 5V</td><td><strong>PC817 Input</strong> <code>IN2 / GND</code></td><td><code>PC817 V2</code> &rarr; <strong>ESP32</strong> <code>GPIO14</code></td></tr>
+<tr><td><strong>5</strong></td><td><strong>PC817 Output</strong> <code>VCC / GND</code></td><td><strong>ESP32</strong> <code>3.3V / GND</code></td><td>&mdash;</td></tr>
+<tr><td><strong>6</strong></td><td><strong>DS3231 RTC</strong> <code>SDA / SCL</code></td><td><strong>ESP32</strong> <code>GPIO21 / GPIO22</code></td><td>Insert CR2032 coin cell</td></tr>
+<tr><td><strong>7</strong></td><td><strong>ZMCT103C CT</strong> <code>OUT</code></td><td><strong>ESP32</strong> <code>GPIO34</code></td><td>&mdash;</td></tr>
+<tr><td><strong>8</strong></td><td><strong>ESP32</strong> <code>GPIO16 / GPIO17</code></td><td><strong>2-Ch Relay</strong> <code>IN1 / IN2</code></td><td>&mdash;</td></tr>
+</tbody></table></div>
+
+<h3 id="contactors">Box 2B &mdash; 8-Way DIN DB Contactor Box (Wire Second)</h3>
+<figure class="diagram-card" data-reveal><img src="assets/images/basement-hv-panel-wired.jpg" alt="8-Way PVC DIN DB box with 2x 25A contactors, 1A fuse, 2x 3-way selector switches, and CT ring" style="width:100%;height:auto;border-radius:8px;" loading="lazy"><figcaption><b>Box 2B Visual Layout (8-Way PVC DIN DB Box).</b> Red = 230V Live | Black = 230V Neutral | Yellow = Switched Coil Pilot from Box 2A (<code>A1/A2</code> are non-polarized 230V AC coil terminals) | Only Borewell <code>T1</code> passes through the CT ring.</figcaption></figure>
+<div class="scroll"><table><thead><tr><th>#</th><th>From</th><th>To</th><th>Notes</th></tr></thead><tbody>
+<tr><td><strong>9</strong></td><td><strong>230V MCB</strong> <code>L</code> (via <code>1A Fuse</code>) &amp; <code>N</code></td><td><strong>Hi-Link</strong> <code>AC L / AC N</code></td><td>Powers 5V electronics</td></tr>
+<tr><td><strong>10</strong></td><td><strong>230V MCB</strong> <code>L</code></td><td><strong>Relay 1 &amp; 2</strong> <code>COM</code> + <strong>Selector 1 &amp; 2</strong> <code>MAN</code></td><td>Manual bypass feed</td></tr>
+<tr><td><strong>11</strong></td><td><strong>Relay 1</strong> <code>NO</code> / <strong>Relay 2</strong> <code>NO</code></td><td><strong>Selector 1</strong> <code>AUTO</code> / <strong>Selector 2</strong> <code>AUTO</code></td><td>Auto control feed</td></tr>
+<tr><td><strong>12</strong></td><td><strong>Selector 1 &amp; 2</strong> <code>Common Out</code></td><td><strong>Contactor 1 &amp; 2</strong> Coil <code>A1</code></td><td>Coil <code>A2</code> &rarr; <code>230V Neutral</code></td></tr>
+<tr><td><strong>13</strong></td><td><strong>230V MCB</strong> <code>L / N</code></td><td><strong>Contactor 1 &amp; 2</strong> <code>L1 / L2</code></td><td>Main power input</td></tr>
+<tr><td><strong>14</strong></td><td><strong>Contactor 1</strong> <code>T1 / T2</code></td><td><strong>Borewell Starter Box</strong></td><td>Pass <strong>only <code>T1</code> (Live)</strong> through <code>ZMCT103C</code> ring</td></tr>
+<tr><td><strong>15</strong></td><td><strong>Contactor 2</strong> <code>T1 / T2</code></td><td><strong>Sump&rarr;OHT Starter Box</strong></td><td>Keep existing starter capacitors untouched</td></tr>
+</tbody></table></div>
+
+<div class="facts">
+  <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/esp32-devkit.jpg" alt="ESP32 DevKit V1" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">ESP32 DevKit V1</div></figure>
+  <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/ds3231-rtc.jpg" alt="DS3231 RTC" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">DS3231 RTC</div></figure>
+  <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/relay-module.jpg" alt="2-Ch 5V Relay" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">5V Relay</div></figure>
+  <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/rotary-selector.jpg" alt="3-Way Selector Switch" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">3-Way Selector</div></figure>
+</div>
+
+<h2 id="pinmap">ESP32 Pin Reference</h2>
+<div class="scroll"><table><thead><tr><th>ESP32 Pin</th><th>Module &amp; Pin</th><th>Signal</th></tr></thead><tbody>
+<tr><td><code>GPIO26 / GPIO25</code></td><td><strong>HC-12 RX</strong> <code>TXD / RXD</code></td><td>Roof <code>OHT_Low</code> 433 MHz link</td></tr>
+<tr><td><code>GPIO27 / GPIO14</code></td><td><strong>PC817 Opto</strong> <code>V1 / V2</code></td><td><code>Sump_High</code> / <code>Sump_Low</code></td></tr>
+<tr><td><code>GPIO21 / GPIO22</code></td><td><strong>DS3231 RTC</strong> <code>SDA / SCL</code></td><td>11 PM &ndash; 4 AM clock</td></tr>
+<tr><td><code>GPIO34</code></td><td><strong>ZMCT103C CT</strong> <code>OUT</code></td><td>Borewell dry-run amps</td></tr>
+<tr><td><code>GPIO16 / GPIO17</code></td><td><strong>2-Ch Relay</strong> <code>IN1 / IN2</code></td><td>Pump 1 / Pump 2 coil trigger</td></tr>
+<tr><td><code>GPIO18, 19, 23</code></td><td><strong>Panel LEDs</strong></td><td>Bore Run, Bore Dry, OHT Run</td></tr>
+</tbody></table></div>
+
+<nav class="pagenav"><a href="logic.html"><span class="dir">Previous Page</span>&larr; Control Logic &amp; Greedy Mode</a><a class="next" href="bom.html"><span class="dir">Next Page</span>Bill of Materials &rarr;</a></nav><footer class="page-footer"><div>&copy; 2026 Water Controller · Local-first</div><div>Hardware Architecture &amp; Safe Panel Wiring</div></footer></div></main></div><button class="theme-btn" id="theme-toggle" aria-label="Toggle colour theme"></button><script src="../assets/theme.js"></script><script src="../assets/motion.js"></script></body></html>

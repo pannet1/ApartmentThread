@@ -14,24 +14,30 @@
 
 ---
 
-## Engineering Wiki & Deployment Guide
+## Engineering Wiki & Deployment Divisions
 
-The full architectural blueprint, bill of materials, hardware pinouts, and staging sequences are maintained in the [`wiki/`](wiki/) directory:
+The documentation is organized into two independent divisions so standalone setups do not mix with the Home Assistant server wiki:
 
-* **[Wiki Index & Architecture](wiki/index.html)** — System architecture overview and design principles.
-* **[Room Patterns & Requirements](wiki/rooms.html)** — Behavior specifications, hallway timers, presence sensing, and state transitions.
+### 1. Home Assistant Automation ([`hass/`](hass/))
+
+* **[Wiki Index & Architecture](hass/index.html)** — System architecture overview and design principles.
+* **[Room Patterns & Requirements](hass/rooms.html)** — Behavior specifications, hallway timers, presence sensing, and state transitions.
 * **Hardware Components:**
-  * [Host Server (`SRV-1`)](wiki/server.html) — Radxa Zero 3E SBC, Armbian, and Docker runtime.
-  * [Thread Border Router (`BR-1`)](wiki/thread-router.html) — M5Stack ESP32-H2 802.15.4 radio on 3.3V UART2.
-  * [Presence Sensor (`PS-1`)](wiki/sensor.html) — Sentinel 24GHz mmWave radar (LD2410S + XIAO nRF52840).
-  * [Door Contact Sensor (`DS-1`)](wiki/door-sensor.html) — Matter-over-Thread door contact (XIAO ESP32-C6 + MC-38 reed switch).
-  * [Modular Switch Plates (`SW-1`)](wiki/switch.html) — In-wall Tinxy 4+1 retrofits with fan regulators.
-* **[Bill of Materials (BOM)](wiki/bom.html)** — Complete parts list, pricing, and component procurement links.
-* **[Installation Guide](wiki/install.html)** — 5-stage sequential physical build, flashing, and commissioning instructions.
-* **[Sensing Reference](wiki/sensing.html)** — mmWave radar wave propagation, enclosure tuning, and radar vs. PIR physics.
+  * [Host Server (`SRV-1`)](hass/server.html) — Radxa Zero 3E SBC, Armbian, and Docker runtime.
+  * [Thread Border Router (`BR-1`)](hass/thread-router.html) — M5Stack ESP32-H2 802.15.4 radio on 3.3V UART2.
+  * [Presence Sensor (`PS-1`)](hass/sensor.html) — Sentinel 24GHz mmWave radar (LD2410S + XIAO nRF52840).
+  * [Modular Switch Plates (`SW-1`)](hass/switch.html) — In-wall Tinxy 4+1 retrofits with fan regulators.
+* **[Bill of Materials (BOM)](hass/bom.html)** — Complete parts list, pricing, and component procurement links.
+* **[Installation Guide](hass/install.html)** — 5-stage sequential physical build, flashing, and commissioning instructions.
+* **[Sensing Reference](hass/sensing.html)** — mmWave radar wave propagation, enclosure tuning, and radar vs. PIR physics.
+
+### 2. Standalone Setups ([`doorbell/`](doorbell/))
+
+* **[Calling Bell & Talking Clock](doorbell/index.html)** — Local-only ESP-12F + PCF8563 + PAM8403 + 433 MHz calling bell and talking clock, independent of Home Assistant.
+* **[Door Contact Sensor (`DS-1`)](doorbell/door-sensor.html)** — Standalone door contact sensor guide (hardwired reed switch or Matter-over-Thread), independent of Home Assistant.
 
 ---
 
 ## License
 
-[MIT](wiki/LICENSE.md)
+[MIT](hass/LICENSE.md)

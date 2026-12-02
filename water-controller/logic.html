@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Control Logic &amp; Greedy Mode &mdash; Water Controller</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><div id="reading-progress"></div><div class="wrap"><aside class="sidebar" data-ui><a href="index.html" class="brand"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div>Water Controller<small>1+2 Apt · Bore + Sump + OHT</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
+<div class="nav-group"><h4>Architecture</h4><a href="index.html"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html" aria-current="page"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">11PM–4AM</span></a></div>
+<div class="nav-group"><h4>Hardware &amp; Build</h4><a href="hardware.html"><span>Hardware &amp; Panel Wiring</span><span class="badge badge-ok">2-PUMP</span></a><a href="hardware.html#roof-unit"><span>&nbsp;&nbsp;&bull; Box 1: Roof Box</span></a><a href="hardware.html#basement-assembly"><span>&nbsp;&nbsp;&bull; Box 2A &amp; 2B: Basement</span></a><a href="bom.html"><span>Bill of Materials</span><span class="badge badge-ok">~₹3,000</span></a><a href="bom.html#rooftop-parts"><span>&nbsp;&nbsp;&bull; Rooftop Parts</span></a><a href="bom.html#basement-parts"><span>&nbsp;&nbsp;&bull; Basement 2-Box Parts</span></a><a href="firmware.html"><span>Firmware &amp; Commissioning</span><span class="badge badge-warn">ESP32</span></a></div>
+</details><div class="sidebar-footer"><div><b>Local-first · Zero Cloud</b></div><div class="license-pill"><span>ESP32 + DS3231 + 25A Contactors</span></div></div></aside>
+<main class="main"><div class="doc wide">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Wiki</a> &rsaquo; <span>Architecture</span> &rsaquo; <span>Control Logic &amp; Greedy Mode</span></nav>
+<h1>Control Logic &amp; Greedy Mode</h1>
+<p class="lede">Two independent state machines running on one ESP32 + DS3231 RTC. Pump 1 harvests groundwater safely during off-peak recovery hours; Pump 2 keeps the roof tank full whenever the sump has water.</p>
+
+<h2 id="pump1">Pump 1: Borewell &rarr; Sump (Greedy Mode)</h2>
+<p>Because the borewell yield is intermittent, Pump 1 cannot simply run until the sump is full&mdash;it would burn out during dry spells. Instead, it uses a <strong>45-second priming check</strong> measured by a non-invasive current transformer (<code>ZMCT103C</code>) on the motor live wire.</p>
+
+<div class="box info"><span class="label">Why Current Sensing Works</span><p>A 1&ndash;1.5 HP submersible pump lifting water draws full load current (typically <strong>5.5&ndash;8.5 A</strong>). When the borewell runs dry and the impellers spin in air, motor current drops sharply by <strong>35&ndash;50%</strong>. Reading RMS current over 45 seconds detects dry-run reliably with zero plumbing cuts.</p></div>
+
+<h3>State Transitions (Pump 1)</h3>
+<ol data-reveal>
+  <li><strong>IDLE:</strong> Sump is full (<code>Sump_High</code> open) OR outside active schedule with borewell marked dry.</li>
+  <li><strong>PRIMING_CHECK (45 seconds):</strong> Contactor 1 closes. Firmware ignores the first 5 seconds (inrush surge), then samples RMS current for 40 seconds.
+    <ul>
+      <li><strong>If Current &ge; Load Threshold:</strong> Water is pumping &rarr; transition to <strong>PUMPING</strong>.</li>
+      <li><strong>If Current &lt; Load Threshold:</strong> Borewell is dry &rarr; cut Contactor 1 immediately &rarr; transition to <strong>COOLDOWN_1HR</strong>.</li>
+    </ul>
+  </li>
+  <li><strong>PUMPING:</strong> Continues until <code>Sump_High</code> opens (90% full) <strong>OR</strong> RMS current drops below threshold for 10 consecutive seconds (borewell exhausted &rarr; <strong>COOLDOWN_1HR</strong>).</li>
+  <li><strong>COOLDOWN_1HR (Greedy Mode):</strong> Waits <strong>60 minutes</strong>. At the end of 60 minutes:
+    <ul>
+      <li>If DS3231 clock is within <strong>23:00 &ndash; 04:00</strong> AND <code>Sump_High</code> is not full &rarr; retry <strong>PRIMING_CHECK</strong>.</li>
+      <li>If outside <strong>23:00 &ndash; 04:00</strong> &rarr; stay in <strong>IDLE</strong> until 23:00 (or manual trigger), preventing wasted daytime dry-run cycles.</li>
+    </ul>
+  </li>
+</ol>
+
+<h2 id="pump2">Pump 2: Sump &rarr; Overhead Tank (1-Float + 20-Min Timer)</h2>
+<p>To keep roof hardware minimal, the OHT uses <strong>only one float switch (<code>OHT_Low</code>)</strong> wired to the 433 MHz rooftop transmitter. Instead of a second upper float, the basement ESP32 counts <strong>active Pump 2 running seconds</strong>:</p>
+<ul data-reveal>
+  <li><strong>Start Trigger:</strong> Roof unit reports <code>OHT_Low</code> active (tank empty) <strong>AND</strong> <code>Sump_Low</code> is wet &rarr; Pump 2 turns <strong>ON</strong> and starts counting active run-time.</li>
+  <li><strong>Pause on Empty Sump:</strong> If <code>Sump_Low</code> opens mid-fill, Pump 2 pauses immediately and <strong>holds the accumulated seconds</strong> (resuming when the sump refills).</li>
+  <li><strong>20-Minute Cutoff:</strong> Once active Pump 2 run-time reaches <strong>1,200 seconds (20 min)</strong>, Pump 2 turns <strong>OFF</strong> and stays locked out until <code>OHT_Low</code> drops empty again (which resets the counter to 0).</li>
+  <li><strong>433 MHz Heartbeat Watchdog:</strong> If the basement ESP32 misses a rooftop ping for <strong>&gt; 3 minutes</strong>, Pump 2 is forced <strong>OFF</strong>.</li>
+</ul>
+
+<div class="box info"><span class="label">1-Float Timer vs. 2-Float Tradeoff</span><p>Counting 20 minutes of active runtime is economical and eliminates a second float, but assumes steady pump flow. If voltage drops (slower fill) or the tank wasn&rsquo;t fully empty, a timer can slightly underfill or overflow. Adding a 2nd float (<code>OHT_High</code>) to the same rooftop TX box costs ~₹150 if exact level cutoff is ever needed.</p></div>
+
+<h2 id="interlocks">Hardwired Safety Interlocks</h2>
+<p>Wire <code>Sump_High</code> in series with Relay 1&rsquo;s output to Contactor 1, and wire <code>Sump_Low</code> in series with Relay 2&rsquo;s output to Contactor 2 so the contactor coils physically lose power if the sump overflows or runs dry, even if the MCU hangs.</p>
+
+<h2 id="tests">Acceptance Test Cases (W-01 to W-07)</h2>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Scenario</th><th>Expected Outcome</th></tr></thead><tbody>
+<tr><td><strong>W-01</strong></td><td>OHT drops below 30% while sump has water</td><td>Pump 2 turns ON and stays ON past 30% until OHT reaches 90%.</td></tr>
+<tr><td><strong>W-02</strong></td><td>Sump empties while Pump 2 is running</td><td>Pump 2 cuts OFF within &lt;1 s; Dry LED lights up; resumes only after sump refills.</td></tr>
+<tr><td><strong>W-03</strong></td><td>Borewell runs dry during Pump 1 run</td><td>CT detects low-amp draw for 10 s &rarr; Pump 1 cuts OFF and enters 1-hr cooldown.</td></tr>
+<tr><td><strong>W-04</strong></td><td>Clock is 01:00 AM, Sump &lt; 90%, cooldown expires</td><td>Pump 1 runs 45 s priming check; if water present, fills sump to 90%; else sleeps 1 hr.</td></tr>
+<tr><td><strong>W-05</strong></td><td>Clock is 10:00 AM, borewell marked dry</td><td>Greedy retry stays paused; does not cycle motor every hour during daytime.</td></tr>
+<tr><td><strong>W-06</strong></td><td>Mains power cut for 4 hours</td><td>DS3231 CR2032 keeps exact time; controller resumes schedule automatically on power return.</td></tr>
+<tr><td><strong>W-07</strong></td><td>ESP32 simulated hang with relay stuck ON</td><td>Hardwired <code>OHT_High</code> / <code>Sump_High</code> series loop cuts contactor coil at 90% level.</td></tr>
+</tbody></table></div>
+
+<nav class="pagenav"><a href="flow.html"><span class="dir">Previous Page</span>&larr; Data &amp; Power Flow</a><a class="next" href="hardware.html"><span class="dir">Next Page</span>Hardware &amp; Panel Wiring &rarr;</a></nav><footer class="page-footer"><div>&copy; 2026 Water Controller · Local-first</div><div>State Machines · Greedy Mode &amp; Safety Interlocks</div></footer></div></main></div><button class="theme-btn" id="theme-toggle" aria-label="Toggle colour theme"></button><script src="../assets/theme.js"></script><script src="../assets/motion.js"></script></body></html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar vs PIR &mdash; Apartment Thread</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script>(function(){try{var t=null;var m=window.location.search.match(/[?&]theme=(dark|light)/);if(m){t=m[1];}if(!t&&window.name){try{var wn=JSON.parse(window.name);if(wn&&wn.psTheme)t=wn.psTheme;}catch(e){}}if(!t){try{t=localStorage.getItem('ps-theme');}catch(e){}}if(!t){try{t=sessionStorage.getItem('ps-theme');}catch(e){}}if(!t&&document.cookie){var cm=document.cookie.match(/(?:^|;\s*)ps-theme=(dark|light)/);if(cm)t=cm[1];}if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();</script>
+</head>
+<body>
+<div id="reading-progress"></div>
+<div class="wrap">
+
+<aside class="sidebar" data-ui><a href="index.html" class="brand"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 18 0"/><circle cx="12" cy="12" r="2.5"/><path d="M7.5 12a4.5 4.5 0 0 1 9 0"/></svg></div><div>Apartment Thread<small>Build Wiki · v2.0</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
+<div class="nav-group"><h4>Room Patterns</h4><a href="rooms.html"><span>All Rooms &amp; Automations</span></a><a href="pattern-hardware.html"><span>Hardware by Pattern</span></a></div>
+<div class="nav-group"><h4>Hardware Components</h4><a href="server.html"><span>Server</span><span class="badge badge-ok">SRV</span></a><a href="thread-router.html"><span>Thread Router</span><span class="badge badge-ok">BR</span></a><a href="sensor.html"><span>Presence Sensor</span><span class="badge badge-warn">PS</span></a><a href="switch.html"><span>Smart Switch</span><span class="badge badge-warn">SW</span></a></div>
+<div class="nav-group"><h4>Planning &amp; Procurement</h4><a href="bom.html"><span>Bill of Materials</span></a><a href="inventory.html"><span>Inventory</span><span class="badge badge-accent">6 pending</span></a><a href="open.html"><span>Open Items</span><span class="badge badge-warn">9 open</span></a></div>
+<div class="nav-group"><h4>Installation</h4><a href="install.html"><span>Overview &amp; Sequence</span></a><a href="install-server.html"><span>1 · Server Setup</span><span class="badge badge-ok">SRV</span></a><a href="install-thread.html"><span>2 · Thread Border Router</span><span class="badge badge-ok">BR</span></a><a href="install-sensors.html"><span>3a · Presence Sensor</span><span class="badge badge-warn">PS</span></a><a href="install-door.html"><span>3b · Door Sensor</span><span class="badge badge-warn">DS</span></a><a href="install-plates.html"><span>4 · Switch Plates</span><span class="badge badge-warn">SW</span></a><a href="install-commissioning.html"><span>5 · Mounting &amp; Tuning</span><span class="badge badge-warn">TUNE</span></a></div>
+<div class="nav-group"><h4>Reference</h4><a href="mounting.html"><span>Radar Placement</span></a><a href="sensing.html" aria-current="page"><span>Radar vs PIR</span></a></div>
+</details><div class="sidebar-footer"><div><b>Local-first · India build</b></div><div class="license-pill"><span>Home Assistant</span></div></div></aside>
+
+<main class="main">
+<div class="doc wide">
+
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Wiki</a> &rsaquo; <span>Reference</span> &rsaquo; <span>Radar vs PIR</span></nav>
+
+  <h1>Why Radar</h1>
+  <p class="lede">The one sensing choice the whole system hangs on. A motion sensor and a presence sensor are different things &mdash; this page is the physics that separates them.</p>
+
+  <div class="quick-nav">
+    <span class="quick-nav-title">Jump to:</span>
+    <a href="#locked">The selected sensor</a>
+    <a href="#comparison">Modality comparison</a>
+    <a href="#motion-vs-presence">Motion vs. presence</a>
+    <a href="#fmcw">How FMCW detects stillness</a>
+    <a href="#radar-ble-tool">Radar BLE Tool</a>
+  </div>
+
+  <div class="box verdict" id="locked">
+    <span class="label">Selected</span>
+    <p><strong>HLK-LD2410S 24 GHz mmWave FMCW radar.</strong> It detects moving <em>and</em> micro-moving human targets, so it works for a person seated reading &mdash; which no PIR does. Rated 10 m moving, 4 m stationary, 0.04&ndash;0.6 mA average. Detection still depends on placement, posture and reflections: validate it in the actual room. <a href="sensor.html">Build details</a>.</p>
+  </div>
+
+  <h2 id="comparison">Evaluating Five Competing Modalities</h2>
+
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Modality Tested</th><th>Sensor Type</th><th>Decisive Failure Reason</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>PIR (Passive Infrared)</strong></td>
+        <td>AM312 / Panasonic EKMC</td>
+        <td>Motion only. May stop reporting after a person sits still, so it cannot reliably maintain light while reading.</td>
+        <td><span class="badge badge-warn">Disqualified</span></td>
+      </tr>
+      <tr>
+        <td><strong>Cheap 24 GHz Doppler</strong></td>
+        <td>RCWL-0516</td>
+        <td>Gross motion only, single uncalibrated threshold, no distance telemetry. Locks ON continuously near ceiling fans.</td>
+        <td><span class="badge badge-warn">Disqualified</span></td>
+      </tr>
+      <tr>
+        <td><strong>ToF Laser Ranging</strong></td>
+        <td>VL53L1X</td>
+        <td>Measures distance along a 27° narrow cone. Blind to dark clothing; narrow field of view fails for room coverage.</td>
+        <td><span class="badge badge-warn">Inadequate</span></td>
+      </tr>
+      <tr>
+        <td><strong>Camera + AI Pose Model</strong></td>
+        <td>ESP32-S3 Eye / Pi Camera</td>
+        <td>Intrusive privacy concern in bedrooms/living rooms; draws 300–800 mA; fails when occupant is covered by a blanket.</td>
+        <td><span class="badge badge-warn">Rejected</span></td>
+      </tr>
+      <tr>
+        <td><strong>mmWave FMCW Radar</strong></td>
+        <td>HLK-LD2410S</td>
+        <td>Distinguishes moving walking targets from stationary breathing micro-motion. Distance gates reject ceiling fans.</td>
+        <td><span class="badge badge-ok">Selected (Optimal)</span></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="motion-vs-presence">Motion vs. True Presence Detection</h2>
+
+  <p>The distinction between motion sensing and presence sensing is the entire reason radar justifies its modest cost premium over PIR:</p>
+
+  <figure class="diagram-card">
+  <svg viewBox="0 0 720 220" role="img" aria-label="Timeline comparing PIR and radar behaviour when a person sits still">
+    <text x="24" y="32" class="t-fg" font-size="12" font-weight="650">Person walks in, sits down, reads for two hours</text>
+
+    <!-- activity -->
+    <text x="24" y="72" class="t-mut" font-size="11">actual movement</text>
+    <line x1="120" y1="68" x2="660" y2="68" class="s-mut" stroke-width="1"/>
+    <path d="M120 68 L152 68 L152 30 L168 30 L168 68 L250 68 L250 42 L262 42 L262 68 L660 68"
+          style="fill:none;stroke:var(--c-bad);stroke-width:2"/>
+    <text x="420" y="44" font-size="10.5" style="fill:var(--c-bad)">motion flatlines after 20 s</text>
+
+    <!-- PIR -->
+    <text x="24" y="124" class="t-mut" font-size="11">PIR sensor state</text>
+    <path d="M120 120 L660 120" class="s-mut" stroke-width="1"/>
+    <path d="M120 120 L120 86 L270 86 L270 120 L660 120" style="fill:none;stroke:var(--c-fan);stroke-width:2"/>
+    <text x="290" y="102" font-size="10.5" style="fill:var(--c-fan)">drops to 0 &mdash; room assumed vacant</text>
+
+    <!-- radar -->
+    <text x="24" y="176" class="t-mut" font-size="11">mmWave radar state</text>
+    <path d="M120 172 L660 172" class="s-mut" stroke-width="1"/>
+    <path d="M120 172 L120 138 L640 138 L640 172 L660 172" style="fill:none;stroke:var(--c-person);stroke-width:2"/>
+    <text x="400" y="154" font-size="10.5" style="fill:var(--c-person)">&#10003; breathing detected &mdash; sustained presence</text>
+
+    <line x1="120" y1="46" x2="120" y2="196" class="s-mut s-dash" stroke-width="1.2"/>
+    <text x="126" y="204" class="t-mut" font-size="10">entry</text>
+    <line x1="660" y1="46" x2="660" y2="196" class="s-mut s-dash" stroke-width="1.2"/>
+    <text x="656" y="204" class="t-mut" font-size="10" text-anchor="end">departure</text>
+  </svg>
+  <figcaption>
+    <b>PIR vs. mmWave Radar:</b> PIR detects changes in infrared motion and may stop reporting a still occupant. The LD2410S reports micro-motion, but its output must be validated in the installed room and should be treated as a presence signal with known false-positive and false-negative limits.
+  </figcaption>
+  </figure>
+
+  <h2 id="fmcw">How mmWave FMCW Radar Detects Stillness</h2>
+
+  <ol>
+    <li><strong>FMCW processing:</strong> The 24 GHz module uses frequency-modulated continuous-wave radar processing and reports configured distance-gate energy plus moving/static target states. Consult the current Hi-Link manual for implementation-level waveform details.</li>
+    <li><strong>Beat Frequency Mixing:</strong> The reflected echo from the human body mixes with the outgoing chirp. The intermediate beat frequency is linearly proportional to the target's distance.</li>
+    <li><strong>Distance gating:</strong> The LD2410S reports configurable distance gates and target energy over its rated range. Gate numbering and resolution vary by firmware/manual revision, so configure and verify the actual module rather than assuming “Gate 8” is always valid.</li>
+    <li><strong>Micro-Motion Thresholding:</strong> The sensor firmware applies a specialized static energy threshold tuned to 1&ndash;3 mm thoracic excursions caused by human breathing.</li>
+  </ol>
+
+  <h2 id="radar-ble-tool">Standalone Radar Diagnostics via Bluetooth (HLKRadarTool)</h2>
+  <p class="lede">For bench diagnosis, threshold tuning, and raw radar RF visualization before MCU integration, the HLK-LD2410S features an onboard Bluetooth Low Energy transceiver that connects directly to smartphone tools.</p>
+
+  <div class="box ok"><span class="label">Zero-Code Standalone Bench Verification</span>
+  <p>You can test physical radar sensitivity and observe live energy curves across Gates 0&ndash;8 without compiling or flashing microcontroller firmware:</p>
+  <ol>
+    <li>Power the radar module with clean +3.3V DC: connect <strong>Pin 1: JVJ (3V3)</strong> to +3.3V and <strong>Pin 2: GND</strong> to 0V (e.g. from a powered XIAO or breadboard power supply).</li>
+    <li>Install the free <strong>HLKRadarTool</strong> app on your smartphone (Android / iOS) or open <code>radar.esphome.io</code> in Google Chrome (Web Bluetooth).</li>
+    <li>Search for Bluetooth devices and select your radar (default factory Bluetooth password: <code>HiLink</code>).</li>
+    <li>View real-time radar energy graphs:
+      <ul>
+        <li><strong>Moving Energy:</strong> Walking, waving, and gross limb movement across distance gates.</li>
+        <li><strong>Stationary Energy:</strong> Breathing, chest wall excursions (1&ndash;3 mm), and desk typing.</li>
+        <li><strong>Distance Gates (0&ndash;8):</strong> Visualizes detected target range in 0.75 m intervals (up to 6.0 m).</li>
+      </ul>
+    </li>
+    <li>Adjust per-gate motion/stationary sensitivity thresholds or set unattended trigger delay if fine-tuning raw hardware before MCU integration.</li>
+  </ol>
+  </div>
+
+  <div class="box info">
+    <span class="label">Where to buy</span>
+    <p>Parts and search terms are on the <a href="bom.html">buy list</a> &mdash; one store, one link, listed once.</p>
+  </div>
+
+  <nav class="pagenav"><a href="mounting.html"><span class="dir">Previous Page</span>&larr; Radar Placement</a><a class="next" href="index.html"><span class="dir">Next Page</span>Overview &rarr;</a></nav>
+
+  <footer class="page-footer">
+    <div>&copy; 2026 Apartment Thread · Local-first build guide</div>
+    <div>Physics reference &mdash; validate against the module you receive</div>
+  </footer>
+
+</div>
+</main>
+</div>
+
+<button class="theme-btn" id="theme-toggle" aria-label="Toggle colour theme"></button>
+<script src="../assets/theme.js"></script><script src="../assets/motion.js"></script><script src="assets/state.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Apartment Thread — State Sync Script
-Reads wiki/assets/state.json and synchronizes static HTML across all wiki pages,
+Reads hass/assets/state.json and synchronizes static HTML across all wiki pages,
 ensuring zero discrepancy between state data, subtitles, section headers, and sidebar badges.
 """
 
@@ -11,7 +11,7 @@ import json
 import glob
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WIKI_DIR = os.path.join(REPO_ROOT, "wiki")
+WIKI_DIR = os.path.join(REPO_ROOT, "hass")
 STATE_JSON_PATH = os.path.join(WIKI_DIR, "assets", "state.json")
 
 def load_state():
@@ -220,7 +220,7 @@ def sync_wiki():
     with open(open_html_path, "w", encoding="utf-8") as f:
         f.write(open_content)
 
-    print("wiki/open.html static markup & dashboard successfully synchronized!")
+    print("hass/open.html static markup & dashboard successfully synchronized!")
 
 if __name__ == "__main__":
     sync_wiki()

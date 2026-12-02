@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Door Contact Sensor (DS-1) &mdash; Standalone Builds</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><div id="reading-progress"></div><div class="wrap"><aside class="sidebar" data-ui><a href="index.html" class="brand"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 18 0"/><circle cx="12" cy="12" r="2.5"/><path d="M7.5 12a4.5 4.5 0 0 1 9 0"/></svg></div><div>Standalone Builds<small>No HASS Server</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
+<div class="nav-group"><h4>Non-HASS Setups</h4><a href="index.html"><span>Calling Bell &amp; Talking Clock</span><span class="badge badge-ok">BELL</span></a><a href="door-sensor.html" aria-current="page"><span>Door Contact Sensor</span><span class="badge badge-ok">DS-1</span></a></div>
+<div class="nav-group"><h4>On This Page</h4><a href="#engineering"><span>Hardwired Dummy Channel</span></a><a href="#wiring"><span>Wiring Diagram</span></a><a href="#parts"><span>Hardware Parts List</span></a></div>
+</details><div class="sidebar-footer"><div><b>Local-first · Standalone</b></div><div class="license-pill"><span>No HASS Server</span></div></div></aside>
+<main class="main"><div class="doc wide"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Standalone Builds</a> &rsaquo; <span>Door Contact Sensor (DS-1)</span></nav><h1>Door Contact Sensor</h1><p class="lede">Standalone hardwired magnetic reed door sensor wired directly into a Tinxy smart switch module&rsquo;s <code>S2</code> dummy channel. Zero server, zero batteries, sub-5 ms response.</p>
+
+<h2 id="engineering">The Hardwired &ldquo;Dummy Channel&rdquo; Setup</h2>
+<p>A standard wired magnetic reed switch (<a href="https://robocraze.com/products/mc-38-wired-magnetic-house-security-alarm-sensor-for-door-and-windows" target="_blank" rel="noopener">MC-38 &rarr;</a>, ₹57) mounts on the door frame and wires directly into the adjacent switchboard&rsquo;s Tinxy 3+1 module on input <code>S3</code> (Channel 3). Channel 3&rsquo;s relay output (<code>L3</code>) is left empty so <code>S3</code> acts purely as the door sensor.</p>
+
+<ul>
+  <li><strong>Channel 1 (<code>S1 &rarr; L1</code>):</strong> Bathroom Light (existing wall switch preserved on <code>S1</code>).</li>
+  <li><strong>Channel 2 (<code>S2 &rarr; L2</code>):</strong> Exhaust Fan (existing wall switch preserved on <code>S2</code>).</li>
+  <li><strong>Channel 3 (<code>S3 &rarr; L3</code> empty):</strong> Magnetic Reed Sensor wired between Phase (<code>L</code>) and <code>S3</code> (<code>FAN</code> regulator unused).</li>
+</ul>
+
+<h3>2-State Logic (Toggle on Door Shut, No Server Required)</h3>
+<ol>
+  <li><strong>1st Door Shut (<code>OPEN &rarr; CLOSED</code>, Light OFF):</strong> Bathroom Light (<code>L1</code>) and Exhaust Fan (<code>L3</code>) turn <strong>ON</strong>.</li>
+  <li><strong>2nd Door Shut (<code>OPEN &rarr; CLOSED</code>, Light ON):</strong> Bathroom Light (<code>L1</code>) and Exhaust Fan (<code>L3</code>) turn <strong>OFF</strong> (after short timer).</li>
+</ol>
+
+<h2 id="wiring">Wiring Diagram (Tinxy 3+1)</h2>
+<figure class="diagram-card">
+  <img src="assets/images/tinxy-3plus1-bathroom-wiring.png" alt="High-resolution wiring diagram for Tinxy 3+1 module with bathroom light, exhaust fan, and magnetic reed door sensor" loading="lazy" style="width:100%;height:auto;border-radius:8px;">
+  <figcaption><b>Figure 1.</b> Standalone Tinxy 3+1 Bathroom Wiring: 2 &times; Black Pairs = Switch Inputs (<code>S1</code> Light Sw, <code>S2</code> Exhaust Sw, <code>S3</code> Reed Sensor, <code>S4</code> Unused) and 3 &times; Green Pairs = Mains (<code>N</code>, <code>L</code>) &amp; Load Outputs (<code>L1</code> Light, <code>L2</code> Exhaust Fan, <code>L3</code> Empty Dummy, <code>FAN</code> Unused).</figcaption>
+</figure>
+
+<div class="box danger"><span class="label">230 V AC Mains Safety</span><p>Switch inputs (<code>S1&ndash;S3</code>) bridge Phase (<code>L</code>) and are non-isolated. Switch OFF the MCB before opening the switchboard, use <strong>1,100 V-rated 0.5&ndash;0.75 mm&sup2; insulated wire</strong> in PVC conduit/casing for the reed loop, and keep the enclosed MC-38 capsule on the exterior door frame away from water spray.</p></div>
+
+<h2 id="parts">Hardware Parts List</h2>
+<div class="scroll"><table><thead><tr><th>Part</th><th>Details</th><th>Link</th><th>Est. Price</th></tr></thead><tbody>
+<tr><td><strong>Tinxy 3+1 Smart Switch</strong></td><td>ESP8266 core &middot; 3 relays + 1 fan (fan reg unused)</td><td><a href="https://tinxy.in/" target="_blank" rel="noopener">tinxy.in &rarr;</a></td><td class="num">~₹1,199</td></tr>
+<tr><td><strong>MC-38 Magnetic Reed Switch</strong></td><td>Wired dry-contact door sensor in sealed ABS housing</td><td><a href="https://robocraze.com/products/mc-38-wired-magnetic-house-security-alarm-sensor-for-door-and-windows" target="_blank" rel="noopener">Robocraze MC-38 &rarr;</a> &middot; <a href="https://www.amazon.in/s?k=MC-38+magnetic+door+sensor" target="_blank" rel="noopener">Amazon India &rarr;</a></td><td class="num">₹57</td></tr>
+<tr><td><strong>2-Core Insulated Wire</strong></td><td>1,100 V mains-rated 0.5&ndash;0.75 mm&sup2; (switchboard to door frame)</td><td>Local electrical shop</td><td class="num">~₹40</td></tr>
+</tbody></table></div>
+
+<nav class="pagenav"><a href="index.html"><span class="dir">Previous Setup</span>&larr; Calling Bell &amp; Talking Clock</a><span></span></nav><footer class="page-footer"><div>&copy; 2026 Standalone Builds · Local-first</div><div>Component DS-1 · Independent of Home Assistant</div></footer></div></main></div><button class="theme-btn" id="theme-toggle" aria-label="Toggle colour theme"></button><script src="../assets/theme.js"></script><script src="../assets/motion.js"></script></body></html>

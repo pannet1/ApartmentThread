@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>All Rooms & Automations &mdash; Apartment Thread</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><div id="reading-progress"></div><div class="wrap"><aside class="sidebar" data-ui><a href="index.html" class="brand"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 18 0"/><circle cx="12" cy="12" r="2.5"/><path d="M7.5 12a4.5 4.5 0 0 1 9 0"/></svg></div><div>Apartment Thread<small>Build Wiki · v2.0</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
+<div class="nav-group"><h4>Room Patterns</h4><a href="rooms.html" aria-current="page"><span>All Rooms &amp; Automations</span></a><a href="pattern-hardware.html"><span>Hardware by Pattern</span></a></div>
+<div class="nav-group"><h4>Hardware Components</h4><a href="server.html"><span>Server</span><span class="badge badge-ok">SRV</span></a><a href="thread-router.html"><span>Thread Router</span><span class="badge badge-ok">BR</span></a><a href="sensor.html"><span>Presence Sensor</span><span class="badge badge-warn">PS</span></a><a href="switch.html"><span>Smart Switch</span><span class="badge badge-warn">SW</span></a></div>
+<div class="nav-group"><h4>Planning &amp; Procurement</h4><a href="bom.html"><span>Bill of Materials</span></a><a href="inventory.html"><span>Inventory</span><span class="badge badge-accent">6 pending</span></a><a href="open.html"><span>Open Items</span><span class="badge badge-warn">9 open</span></a></div>
+<div class="nav-group"><h4>Installation</h4><a href="install.html"><span>Overview &amp; Sequence</span></a><a href="install-server.html"><span>1 · Server Setup</span><span class="badge badge-ok">SRV</span></a><a href="install-thread.html"><span>2 · Thread Border Router</span><span class="badge badge-ok">BR</span></a><a href="install-sensors.html"><span>3a · Presence Sensor</span><span class="badge badge-warn">PS</span></a><a href="install-door.html"><span>3b · Door Sensor</span><span class="badge badge-warn">DS</span></a><a href="install-plates.html"><span>4 · Switch Plates</span><span class="badge badge-warn">SW</span></a><a href="install-commissioning.html"><span>5 · Mounting &amp; Tuning</span><span class="badge badge-warn">TUNE</span></a></div>
+<div class="nav-group"><h4>Reference</h4><a href="mounting.html"><span>Radar Placement</span></a><a href="sensing.html"><span>Radar vs PIR</span></a></div>
+</details><div class="sidebar-footer"><div><b>Local-first · India build</b></div><div class="license-pill"><span>Home Assistant</span></div></div></aside>
+<main class="main"><div class="doc wide"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Wiki</a> &rsaquo; <span>Room Patterns</span> &rsaquo; <span>All Rooms & Automations</span></nav><h1>Room Automation Patterns</h1><p class="lede">Three rooms, three distinct automation patterns. The <strong>Hall</strong> and <strong>Bathroom</strong> patterns run entirely standalone on the Tinxy switch hardware &mdash; no Home Assistant server required. Only the <strong>Study</strong> pattern (mmWave presence-driven) needs a central server. The immediate build priority is the Bathroom pattern: assembling the hardwired MC-38 magnetic reed switch door sensor.</p>
+
+<h2 id="entities">Entities &amp; Pattern Mapping</h2>
+<p class="lede">Each room pattern is equipped with its own dedicated in-wall <strong><a href="switch.html">Tinxy 4+1 Fan Smart Switch</a></strong> controlling local lights and fan, paired with that pattern's specific trigger mechanism:</p>
+<div class="scroll"><table><thead><tr><th>Room Pattern</th><th>Entity ID</th><th>Load Controlled</th><th>Switch Plate &amp; Trigger</th></tr></thead><tbody>
+<tr><td rowspan="2"><strong>1. Hall Pattern</strong><br><a href="#hallway">Timer-Driven</a></td><td><code>switch.hall_light</code></td><td>Hallway lights</td><td rowspan="2"><strong>Hall Tinxy 4+1 Switch Plate</strong><br>Trigger: HA Timers / Sun schedule (0 sensors &middot; ₹0)</td></tr>
+<tr><td><code>fan.hall_fan</code></td><td>Hall ceiling fan</td></tr>
+
+<tr><td rowspan="3"><strong>2. Study Pattern</strong><br><a href="#study">Presence-Driven</a></td><td><code>binary_sensor.study_presence</code></td><td>Desk &amp; room occupancy</td><td rowspan="3"><strong>Study Tinxy 4+1 Switch Plate</strong><br>Trigger: Sentinel mmWave Radar (<a href="sensor.html">PS-1</a> Matter/Thread)</td></tr>
+<tr><td><code>switch.study_light</code></td><td>Study task/room light</td></tr>
+<tr><td><code>fan.study_fan</code></td><td>Study ceiling fan</td></tr>
+
+<tr><td rowspan="3"><strong>3. Bathroom Pattern</strong><br><a href="#bathroom">Door-Triggered</a></td><td><code>binary_sensor.bathroom_door_contact</code></td><td>Door physical state (S2 input)</td><td rowspan="3"><strong>Bathroom Tinxy Switch Plate (Dummy Channel DS-1)</strong><br>Trigger: Hardwired door contact reed switch on Ch 2 (`S2`), on-chip state machine</td></tr>
+<tr><td><code>switch.bathroom_light</code></td><td>Bathroom vanity/light</td></tr>
+<tr><td><code>fan.bathroom_exhaust_fan</code></td><td>Exhaust / ventilation fan</td></tr>
+
+<tr><td><strong>System Clock</strong></td><td>HA local time</td><td>Debian system time</td><td><code>Asia/Kolkata</code> on Radxa Zero 3E</td></tr>
+</tbody></table></div>
+<p>Confirm each entity flips when the physical device or wall switch changes before enabling any automation (<a href="open.html#o14">O-14</a>). Physical wall switches connected to each Tinxy 4+1 module operate instantly 24/7 independently of software. For the full component breakdown and store links mapped to these patterns, see <a href="pattern-hardware.html">Hardware by Automation Pattern &rarr;</a>.</p>
+
+<h2 id="hallway">1. The Hall Pattern &mdash; Timer-Driven Lighting (No Sensor)</h2>
+<div class="box verdict"><span class="label">Pattern Philosophy &mdash; Zero Sensor Cost · No Server Required</span><p>Hallways and living rooms have high transient foot traffic, wide open sightlines, and roaming pets where radar sensors often create nuisance triggers and drain batteries. <strong>No presence sensor is required.</strong> The <strong>Tinxy 4-node smart switch already supports scheduled start and stop natively through the Tinxy mobile app</strong> — no Home Assistant server or any central hub is needed. The physical wall switch is always ready for manual use.</p></div>
+
+<h3>Automation Rules &amp; Schedule</h3>
+<ul>
+  <li><strong>Evening Schedule:</strong> Set via the Tinxy mobile app &mdash; e.g. 18:30 &rarr; Turn ON hall light automatically.</li>
+  <li><strong>Bedtime Schedule:</strong> Set via the Tinxy mobile app &mdash; e.g. 23:00 &rarr; Turn OFF hall light automatically.</li>
+  <li><strong>Manual Override:</strong> Outside scheduled hours, the occupant simply taps the physical wall switch on the Tinxy plate.</li>
+  <li><strong>No Server Needed:</strong> All scheduling runs natively on the Tinxy module + cloud app. No Home Assistant, no Radxa server, no Thread mesh required.</li>
+</ul>
+<p><a href="install-commissioning.html#yaml-hall" class="badge badge-accent">Copy Deployment YAML in Stage 5 (HL-01) &rarr;</a></p>
+
+<p>Timers handle routine evening illumination predictably without sensor latency or false positives. Outside scheduled hours, the occupant simply taps the physical wall switch on the Tinxy plate.</p>
+
+<h3>Test Cases</h3>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Condition / Event</th><th>Expected Behaviour</th></tr></thead><tbody>
+<tr><td class="num">H-01</td><td>Clock reaches sunset trigger (18:30)</td><td>Hall light turns ON automatically</td></tr>
+<tr><td class="num">H-02</td><td>Clock reaches bedtime trigger (23:00)</td><td>Hall light turns OFF automatically</td></tr>
+<tr><td class="num">H-03</td><td>Occupant walks through at 14:00 (midday)</td><td>Light remains off; zero nuisance triggers from motion</td></tr>
+<tr><td class="num">H-04</td><td>Manual toggle via wall switch at 01:00</td><td>Light turns ON manually; automation does not interfere</td></tr>
+<tr><td class="num">H-05</td><td>Host reboot with WAN disconnected</td><td>Clock retained; scheduled triggers fire reliably on local time</td></tr>
+</tbody></table></div>
+
+<h2 id="study">2. The Study Room Pattern &mdash; Presence-Driven Light &amp; Fan</h2><a id="bedroom"></a>
+<div class="box verdict"><span class="label">Pattern Philosophy &mdash; Stationary Occupant Detection</span><p>In a study room or home office, people sit stationary for long hours reading, typing, or on video calls. Traditional PIR sensors fail here because they only detect bulk motion, plunging the occupant into darkness. The <strong>Sentinel mmWave presence sensor</strong> (<a href="sensor.html">PS-1</a>) detects micro-movements (breathing, typing). Presence turns <strong>both the light and the fan ON</strong>; vacating the room turns both OFF.</p></div>
+
+<h3>Automation Rules &amp; Hold Logic</h3>
+<ul>
+  <li><strong>Occupancy Trigger:</strong> Sentinel mmWave radar (<a href="sensor.html">PS-1</a>) detects micro-movement (breathing/typing) &rarr; turns ON both <code>switch.study_light</code> and <code>switch.study_fan</code> within 1 second.</li>
+  <li><strong>Vacancy Delay:</strong> When the occupant leaves, the radar clears (<code>off</code>) and a <strong>2-minute vacancy buffer</strong> (<code>00:02:00</code>) begins. Brief micro-shadows or momentary step-outs do not prematurely kill light and fan.</li>
+  <li><strong>Hold Expiration:</strong> Once 120 seconds of continuous zero-occupancy elapse, both light and fan turn OFF automatically.</li>
+</ul>
+<p><a href="install-commissioning.html#yaml-study" class="badge badge-accent">Copy Deployment YAML in Stage 5 (ST-01) &rarr;</a></p>
+
+<p>The 2-minute <code>for: "00:02:00"</code> vacancy buffer ensures that brief micro-shadows or momentary step-outs do not prematurely turn off the light and fan.</p>
+
+<h3>Test Cases</h3>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Condition / Event</th><th>Expected Behaviour</th></tr></thead><tbody>
+<tr><td class="num">S-01</td><td>Occupant enters study room</td><td>Presence detected &rarr; light and fan turn ON within 1 s</td></tr>
+<tr><td class="num">S-02</td><td>Occupant sits completely still at desk for 15 min reading</td><td>Presence held &rarr; light and fan stay ON continuously</td></tr>
+<tr><td class="num">S-03</td><td>Occupant steps out of room</td><td>Presence drops &rarr; 2-minute timer begins</td></tr>
+<tr><td class="num">S-04</td><td>Occupant re-enters within 90 seconds</td><td>Timer aborts &rarr; light and fan stay ON uninterrupted</td></tr>
+<tr><td class="num">S-05</td><td>Room remains empty for 120 seconds</td><td>Timer expires &rarr; both light and fan turn OFF</td></tr>
+<tr><td class="num">S-06</td><td>Manual wall switch toggle</td><td>Manual switch overrides; automation respects manual state</td></tr>
+</tbody></table></div>
+
+<h2 id="bathroom">3. The Bathroom Pattern &mdash; Hardwired Door Contact State Machine (No Server Required)</h2>
+<div class="box verdict"><span class="label">Pattern Philosophy &mdash; Physical Boundary Determinism &amp; The Hardwired Dummy Channel</span><p>Bathrooms possess an absolute physical boundary: the door. In standard Indian apartments, the switchboard is positioned directly adjacent to the door frame. Rather than relying on battery-powered wireless links or central hub polling, the <strong>hardwired door contact sensor (<a href="install-door.html">DS-1</a>) connects directly to the switchboard as a "Dummy Channel" (switch input S2 on the Tinxy module)</strong>. An on-chip state machine executes locally on the microcontroller silicon with zero hub dependency, while exposing full bidirectional state to Home Assistant when a server is present.</p></div>
+
+<h3>The 2-State Automation &mdash; Toggle on Door Shut (HASS Controlled)</h3>
+<p>Rather than tracking 4 separate entry/exit states, Home Assistant evaluates only the <strong>door-shut event</strong> (<code>OPEN &rarr; CLOSED</code>) from the Matter door contact sensor to alternate the bathroom light and exhaust fan:</p>
+
+<div class="box info"><span class="label">Bathroom 2-State Logic (Home Assistant)</span><ol>
+<li><strong>1st Door Shut (<code>OPEN &rarr; CLOSED</code>, Light currently OFF):</strong> Home Assistant turns Bathroom Light (<code>switch.bathroom_light</code>) and Exhaust Fan (<code>fan.bathroom_exhaust_fan</code>) <strong>ON</strong>.</li>
+<li><strong>2nd Door Shut (<code>OPEN &rarr; CLOSED</code>, Light ALREADY ON):</strong> Home Assistant starts a short exit timer (5&ndash;10 s) and turns Bathroom Light and Exhaust Fan <strong>OFF</strong>.</li>
+<li><strong>45-Minute Safety Watchdog:</strong> If the door is left ajar or shut while vacant, Home Assistant forces both loads OFF after 45 minutes.</li>
+</ol></div>
+
+<h3>Standalone Hardware Execution &amp; HASS Integration</h3>
+<ul>
+  <li><strong>Standalone Mode (No Server / Hub):</strong> For deployments without a central Home Assistant server, the ESP8266 microcontroller inside the switch module executes the entire conditional logic, timer tracking (via <code>millis()</code>), and load switching autonomously on silicon.</li>
+  <li><strong>Central HASS Mode:</strong> When Home Assistant is active on the local network, the module auto-discovers via native ESPHome API. HASS can read door/light state, trigger manual overrides from dashboards, and adjust timer parameters without breaking the local on-chip fallback.</li>
+</ul>
+
+<h3>Wiring &amp; Sensor Placement Guidelines</h3>
+<ol>
+  <li><strong>Exterior Door Frame Placement:</strong> Mount the passive magnetic reed switch on the door frame header or strike jamb, routed via thin concealed 2-core wire directly into the adjacent switchboard box.</li>
+  <li><strong>Gap Tolerance:</strong> Ensure the alignment gap between the magnet on the moving door leaf and the reed sensor is &le;15&nbsp;mm when latched shut.</li>
+  <li><strong>Steam &amp; Condensation Protection:</strong> Mounting the dry contact on the exterior door jamb keeps electrical contacts isolated from hot shower steam and condensation pools.</li>
+</ol>
+
+<h3>Automation Deployment Link</h3>
+<p>The on-chip state machine configuration (for ESPHome) and corresponding Home Assistant entity mappings are documented in Stage 5:</p>
+<p><a href="install-commissioning.html#yaml-bathroom" class="badge badge-accent">Copy Deployment YAML in Stage 5 (BA-01) &rarr;</a></p>
+
+<h3>Test Cases</h3>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Condition / Event</th><th>Expected Behaviour</th></tr></thead><tbody>
+<tr><td class="num">B-01</td><td>1st door open &amp; shut (Light OFF)</td><td>Door contact closes (<code>OPEN &rarr; CLOSED</code>) &rarr; HASS turns Light &amp; Exhaust Fan ON</td></tr>
+<tr><td class="num">B-02</td><td>Occupant inside with door shut</td><td>Light and exhaust fan stay ON continuously (no timeout while occupied)</td></tr>
+<tr><td class="num">B-03</td><td>2nd door open &amp; shut (Light ON)</td><td>Door contact closes (<code>OPEN &rarr; CLOSED</code>) &rarr; HASS runs exit timer &amp; turns Light &amp; Exhaust Fan OFF</td></tr>
+<tr><td class="num">B-04</td><td>Wall switch toggled manually</td><td>Manual wall switch press overrides automation immediately (100% offline mechanical safety)</td></tr>
+</tbody></table></div>
+
+<h2 id="manual">Manual Control &mdash; All Patterns</h2>
+<div class="box danger"><span class="label">The Wall Switch Always Wins</span><p>If Home Assistant, Wi-Fi, Thread, or the Radxa SBC is offline, every light and fan must still operate instantaneously from the physical wall switches. The <strong><a href="switch.html">Tinxy 4+1 Smart Switch plate</a></strong> preserves full physical switch mechanical/relay control independently of microcontroller logic (<a href="open.html#o18">O-18</a>).</p></div>
+
+<nav class="pagenav"><a href="index.html"><span class="dir">Previous Page</span>&larr; Overview</a><a class="next" href="pattern-hardware.html"><span class="dir">Next Page</span>Hardware by Pattern &rarr;</a></nav><footer class="page-footer"><div>&copy; 2026 Apartment Thread · Local-first build guide</div><div>Entity IDs are placeholders &mdash; verify against your HA instance</div></footer></div></main></div><button class="theme-btn" id="theme-toggle" aria-label="Toggle colour theme"></button><script src="../assets/theme.js"></script><script src="../assets/motion.js"></script><script src="assets/state.js"></script></body></html>

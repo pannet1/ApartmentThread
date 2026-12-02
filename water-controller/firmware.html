@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Firmware &amp; Commissioning &mdash; Water Controller</title><link rel="stylesheet" href="../assets/style.css"></head>
+<body><div id="reading-progress"></div><div class="wrap"><aside class="sidebar" data-ui><a href="index.html" class="brand"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div>Water Controller<small>1+2 Apt · Bore + Sump + OHT</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
+<div class="nav-group"><h4>Architecture</h4><a href="index.html"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">11PM–4AM</span></a></div>
+<div class="nav-group"><h4>Hardware &amp; Build</h4><a href="hardware.html"><span>Hardware &amp; Panel Wiring</span><span class="badge badge-ok">2-PUMP</span></a><a href="hardware.html#roof-unit"><span>&nbsp;&nbsp;&bull; Box 1: Roof Box</span></a><a href="hardware.html#basement-assembly"><span>&nbsp;&nbsp;&bull; Box 2A &amp; 2B: Basement</span></a><a href="bom.html"><span>Bill of Materials</span><span class="badge badge-ok">~₹3,000</span></a><a href="bom.html#rooftop-parts"><span>&nbsp;&nbsp;&bull; Rooftop Parts</span></a><a href="bom.html#basement-parts"><span>&nbsp;&nbsp;&bull; Basement 2-Box Parts</span></a><a href="firmware.html" aria-current="page"><span>Firmware &amp; Commissioning</span><span class="badge badge-warn">ESP32</span></a></div>
+</details><div class="sidebar-footer"><div><b>Local-first · Zero Cloud</b></div><div class="license-pill"><span>ESP32 + DS3231 + 25A Contactors</span></div></div></aside>
+<main class="main"><div class="doc wide">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Wiki</a> &rsaquo; <span>Hardware &amp; Build</span> &rsaquo; <span>Firmware &amp; Commissioning</span></nav>
+<h1>Firmware &amp; Commissioning</h1>
+<p class="lede">Offline ESP32 Arduino firmware with DS3231 RTC scheduling, 1-hour greedy borewell retries (23:00&ndash;04:00), 45-second CT dry-run detection, and hardware watchdog protection.</p>
+
+<h2 id="firmware">ESP32 Dual-Pump Sketch</h2>
+<p>Requires <code>RTClib</code> (Adafruit) for DS3231 I2C communication. Set the RTC time once during bench flashing via <code>rtc.adjust(DateTime(F(__DATE__), F(__TIME__)))</code>, then re-flash with that line commented out.</p>
+
+<details class="code-fold" id="code-esp32" open>
+  <summary>
+    <div class="fold-title"><span>water_controller.ino</span> <span class="badge badge-ok">Offline Ready</span></div>
+    <button class="btn-copy-code" type="button">Copy Firmware</button>
+  </summary>
+  <div class="fold-body">
+    <div class="fold-meta">
+      <span>Target: ESP32 DevKit</span>
+      <span>Libraries: Wire.h, RTClib.h, esp_task_wdt.h</span>
+    </div>
+    <pre><code>#include &lt;Wire.h&gt;
+#include &lt;RTClib.h&gt;
+#include &lt;esp_task_wdt.h&gt;
+
+RTC_DS3231 rtc;
+
+// --- Pin Definitions ---
+const int PIN_CT_ADC     = 34; // ZMCT103C Analog input
+const int PIN_OHT_HIGH   = 32; // NC float: LOW when below 90%, HIGH when full
+const int PIN_OHT_LOW    = 33; // NO float: LOW when tank drops below 30%
+const int PIN_SUMP_HIGH  = 25; // NC float: LOW when below 90%, HIGH when full
+const int PIN_SUMP_LOW   = 26; // NO float: LOW when water is present
+const int PIN_RELAY_BORE = 16; // Active HIGH to Contactor 1
+const int PIN_RELAY_OHT  = 17; // Active HIGH to Contactor 2
+const int PIN_LED_DRY    = 18; // Borewell in 1-hr cooldown
+
+// --- Tuning Constants ---
+const int   GREEDY_START_HR   = 23;     // 11:00 PM
+const int   GREEDY_END_HR     = 4;      // 04:00 AM
+const float CT_LOAD_THRESHOLD = 420.0;  // Calibrate on-site: midpoint between dry &amp; wet ADC RMS
+const unsigned long PRIME_MS       = 45000UL;   // 45s priming check
+const unsigned long INRUSH_SKIP_MS = 5000UL;    // Ignore first 5s motor start surge
+const unsigned long COOLDOWN_MS    = 3600000UL; // 1 hour retry interval
+const unsigned long DRY_DEBOUNCE   = 10000UL;   // 10s low-current confirms dry bore
+
+enum BoreState { BORE_IDLE, BORE_PRIMING, BORE_PUMPING, BORE_COOLDOWN };
+BoreState boreState = BORE_IDLE;
+
+unsigned long stateStartMs = 0;
+unsigned long dryDetectMs  = 0;
+bool ohtPumpLatched = false;
+
+bool inGreedyWindow(int hr) {
+  return (hr &gt;= GREEDY_START_HR || hr &lt; GREEDY_END_HR);
+}
+
+float readCtRms() {
+  long sumSq = 0;
+  const int samples = 400;
+  int zero = 2048; // 1.65V midpoint on 12-bit ADC
+  for (int i = 0; i &lt; samples; i++) {
+    int raw = analogRead(PIN_CT_ADC) - zero;
+    sumSq += (long)raw * raw;
+    delayMicroseconds(250);
+  }
+  return sqrt((float)sumSq / samples);
+}
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin(21, 22);
+  rtc.begin();
+
+  pinMode(PIN_OHT_HIGH,  INPUT_PULLUP);
+  pinMode(PIN_OHT_LOW,   INPUT_PULLUP);
+  pinMode(PIN_SUMP_HIGH, INPUT_PULLUP);
+  pinMode(PIN_SUMP_LOW,  INPUT_PULLUP);
+  pinMode(PIN_RELAY_BORE, OUTPUT);
+  pinMode(PIN_RELAY_OHT,  OUTPUT);
+  pinMode(PIN_LED_DRY,    OUTPUT);
+
+  digitalWrite(PIN_RELAY_BORE, LOW);
+  digitalWrite(PIN_RELAY_OHT,  LOW);
+
+  esp_task_wdt_init(10, true);
+  esp_task_wdt_add(NULL);
+}
+
+void loop() {
+  esp_task_wdt_reset();
+  unsigned long nowMs = millis();
+  DateTime now = rtc.now();
+
+  bool ohtFull  = (digitalRead(PIN_OHT_HIGH)  == HIGH);
+  bool ohtLow   = (digitalRead(PIN_OHT_LOW)   == LOW);
+  bool sumpFull = (digitalRead(PIN_SUMP_HIGH) == HIGH);
+  bool sumpWet  = (digitalRead(PIN_SUMP_LOW)  == LOW);
+
+  // --- Pump 2: Sump -&gt; OHT (Hysteresis) ---
+  if (!sumpWet || ohtFull) {
+    ohtPumpLatched = false;
+  } else if (ohtLow &amp;&amp; sumpWet) {
+    ohtPumpLatched = true;
+  }
+  digitalWrite(PIN_RELAY_OHT, ohtPumpLatched ? HIGH : LOW);
+
+  // --- Pump 1: Borewell -&gt; Sump (Greedy Mode) ---
+  switch (boreState) {
+    case BORE_IDLE:
+      digitalWrite(PIN_RELAY_BORE, LOW);
+      digitalWrite(PIN_LED_DRY, LOW);
+      if (!sumpFull &amp;&amp; inGreedyWindow(now.hour())) {
+        boreState = BORE_PRIMING;
+        stateStartMs = nowMs;
+      }
+      break;
+
+    case BORE_PRIMING:
+      if (sumpFull) { boreState = BORE_IDLE; break; }
+      digitalWrite(PIN_RELAY_BORE, HIGH);
+      if (nowMs - stateStartMs &gt;= PRIME_MS) {
+        boreState = BORE_COOLDOWN;
+        stateStartMs = nowMs;
+      } else if (nowMs - stateStartMs &gt; INRUSH_SKIP_MS) {
+        if (readCtRms() &gt;= CT_LOAD_THRESHOLD) {
+          boreState = BORE_PUMPING;
+          dryDetectMs = 0;
+        }
+      }
+      break;
+
+    case BORE_PUMPING:
+      if (sumpFull) { boreState = BORE_IDLE; break; }
+      digitalWrite(PIN_RELAY_BORE, HIGH);
+      if (readCtRms() &lt; CT_LOAD_THRESHOLD) {
+        if (dryDetectMs == 0) dryDetectMs = nowMs;
+        if (nowMs - dryDetectMs &gt;= DRY_DEBOUNCE) {
+          boreState = BORE_COOLDOWN;
+          stateStartMs = nowMs;
+        }
+      } else {
+        dryDetectMs = 0;
+      }
+      break;
+
+    case BORE_COOLDOWN:
+      digitalWrite(PIN_RELAY_BORE, LOW);
+      digitalWrite(PIN_LED_DRY, HIGH);
+      if (sumpFull) { boreState = BORE_IDLE; break; }
+      if (nowMs - stateStartMs &gt;= COOLDOWN_MS) {
+        if (inGreedyWindow(now.hour())) {
+          boreState = BORE_PRIMING;
+          stateStartMs = nowMs;
+        } else {
+          boreState = BORE_IDLE;
+        }
+      }
+      break;
+  }
+  delay(200);
+}</code></pre>
+  </div>
+</details>
+
+<h2 id="commissioning">On-Site Commissioning Checklist</h2>
+<div class="scroll"><table><thead><tr><th>Step</th><th>Action</th><th>Pass Condition</th></tr></thead><tbody>
+<tr><td class="num">1</td><td><strong>Calibrate CT Threshold:</strong> Run Pump 1 in Manual mode with water flowing and log <code>readCtRms()</code>; repeat briefly with valve/dry condition.</td><td>Set <code>CT_LOAD_THRESHOLD</code> to the exact midpoint between dry-run and full-load RMS values.</td></tr>
+<tr><td class="num">2</td><td><strong>Verify Float Orientation:</strong> Lift <code>OHT_High</code> and <code>Sump_High</code> floats by hand while pumps are in Auto.</td><td>Contactor coils drop immediately in hardware even before firmware reacts.</td></tr>
+<tr><td class="num">3</td><td><strong>Verify Sump Dry-Run Interlock:</strong> Pull <code>Sump_Low</code> float down while Pump 2 is running.</td><td>Pump 2 stops within &lt;1 second.</td></tr>
+<tr><td class="num">4</td><td><strong>Test Manual Bypass:</strong> Flip selector switches to Manual.</td><td>Both motors run independently of ESP32 power.</td></tr>
+</tbody></table></div>
+
+<nav class="pagenav"><a href="bom.html"><span class="dir">Previous Page</span>&larr; Bill of Materials</a><a class="next" href="index.html"><span class="dir">Back to Start</span>Overview &amp; System Map &rarr;</a></nav><footer class="page-footer"><div>&copy; 2026 Water Controller · Local-first</div><div>Firmware &amp; On-Site Commissioning</div></footer></div></main></div><button class="theme-btn" id="theme-toggle" aria-label="Toggle colour theme"></button><script src="../assets/theme.js"></script><script src="../assets/motion.js"></script></body></html>
