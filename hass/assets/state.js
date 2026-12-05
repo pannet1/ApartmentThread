@@ -25,7 +25,9 @@
       { id: "INV-03", name: "400 Points Half Breadboard", status: "Pending", cost_inr: 30 },
       { id: "INV-04", name: "Tactile Push Button Pack", status: "Pending", cost_inr: 17 },
       { id: "INV-05", name: "220 ohm Resistor Pack", status: "Pending", cost_inr: 39 },
-      { id: "INV-06", name: "Jumper Wires M2M/M2F/F2F", status: "Pending", cost_inr: 106 }
+      { id: "INV-06", name: "Jumper Wires M2M/M2F/F2F", status: "Pending", cost_inr: 106 },
+      { id: "INV-07", name: "7x9 cm Double-Sided Prototype PCB", status: "Allocated", cost_inr: 99 },
+      { id: "INV-08", name: "Female Header 40x1 (2.54mm, 10mm) x2", status: "Allocated", cost_inr: 23.6 }
     ],
     open_items: [
       {

@@ -82,5 +82,33 @@
     "location": "",
     "notes": "",
     "linked": null
+  },
+  {
+    "id": "INV-07",
+    "name": "7x9 cm Double-Sided Prototype Universal PCB (2.54mm)",
+    "qty": 1,
+    "unit": "pcs",
+    "cost_inr": 99,
+    "purchased_from": "hubtronics.in",
+    "purchased_on": "2026-12-02",
+    "project": "Apartment",
+    "status": "Allocated",
+    "location": "",
+    "notes": "Order #134401 · In transit via Blue Dart (Shiprocket AWB 77338522940, ETA 2026-12-09) · ₹83.90 ex-GST · BR-1 carrier board",
+    "linked": "install-thread.html#wiring"
+  },
+  {
+    "id": "INV-08",
+    "name": "Female Header 40x1 Connector (2.54mm Pitch, 10mm)",
+    "qty": 2,
+    "unit": "pcs",
+    "cost_inr": 23.6,
+    "purchased_from": "hubtronics.in",
+    "purchased_on": "2026-12-02",
+    "project": "Apartment",
+    "status": "Allocated",
+    "location": "",
+    "notes": "Order #134401 · In transit via Blue Dart (Shiprocket AWB 77338522940, ETA 2026-12-09) · ₹20.00 ex-GST · BR-1 carrier headers",
+    "linked": "install-thread.html#wiring"
   }
 ]
