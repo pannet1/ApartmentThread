@@ -94,7 +94,7 @@
     "project": "Apartment",
     "status": "Allocated",
     "location": "",
-    "notes": "Order #134401 · In transit via Blue Dart (Shiprocket AWB 77338522940, ETA 2026-12-09) · ₹83.90 ex-GST · BR-1 carrier board",
+    "notes": "Order #134401 · Delivered 2026-12-08 (Shiprocket AWB 77338522940) · ₹83.90 ex-GST · BR-1 carrier board",
     "linked": "install-thread.html#wiring"
   },
   {
@@ -108,7 +108,7 @@
     "project": "Apartment",
     "status": "Allocated",
     "location": "",
-    "notes": "Order #134401 · In transit via Blue Dart (Shiprocket AWB 77338522940, ETA 2026-12-09) · ₹20.00 ex-GST · BR-1 carrier headers",
+    "notes": "Order #134401 · Delivered 2026-12-08 (Shiprocket AWB 77338522940) · ₹20.00 ex-GST · BR-1 carrier headers",
     "linked": "install-thread.html#wiring"
   }
 ]
