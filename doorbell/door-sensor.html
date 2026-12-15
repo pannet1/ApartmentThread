@@ -4,7 +4,7 @@
 <div class="nav-group"><h4>Non-HASS Setups</h4><a href="index.html"><span>Calling Bell &amp; Talking Clock</span><span class="badge badge-ok">BELL</span></a><a href="door-sensor.html" aria-current="page"><span>Door Contact Sensor</span><span class="badge badge-ok">DS-1</span></a></div>
 <div class="nav-group"><h4>On This Page</h4><a href="#engineering"><span>Hardwired Dummy Channel</span></a><a href="#wiring"><span>Wiring Diagram</span></a><a href="#parts"><span>Hardware Parts List</span></a></div>
 </details><div class="sidebar-footer"><div><b>Local-first · Standalone</b></div><div class="license-pill"><span>No HASS Server</span></div></div></aside>
-<main class="main"><div class="doc wide"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Standalone Builds</a> &rsaquo; <span>Door Contact Sensor (DS-1)</span></nav><h1>Door Contact Sensor</h1><p class="lede">Standalone hardwired magnetic reed door sensor wired directly into a Tinxy smart switch module&rsquo;s <code>S2</code> dummy channel. Zero server, zero batteries, sub-5 ms response.</p>
+<main class="main"><div class="doc wide"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Standalone Builds</a> &rsaquo; <span>Door Contact Sensor (DS-1)</span></nav><h1>Door Contact Sensor</h1><p class="lede">Standalone hardwired magnetic reed door sensor wired directly into a Tinxy smart switch module&rsquo;s <code>S3</code> dummy channel. Zero server, zero batteries, sub-5 ms response.</p>
 
 <h2 id="engineering">The Hardwired &ldquo;Dummy Channel&rdquo; Setup</h2>
 <p>A standard wired magnetic reed switch (<a href="https://robocraze.com/products/mc-38-wired-magnetic-house-security-alarm-sensor-for-door-and-windows" target="_blank" rel="noopener">MC-38 &rarr;</a>, ₹57) mounts on the door frame and wires directly into the adjacent switchboard&rsquo;s Tinxy 3+1 module on input <code>S3</code> (Channel 3). Channel 3&rsquo;s relay output (<code>L3</code>) is left empty so <code>S3</code> acts purely as the door sensor.</p>
@@ -17,14 +17,20 @@
 
 <h3>2-State Logic (Toggle on Door Shut, No Server Required)</h3>
 <ol>
-  <li><strong>1st Door Shut (<code>OPEN &rarr; CLOSED</code>, Light OFF):</strong> Bathroom Light (<code>L1</code>) and Exhaust Fan (<code>L3</code>) turn <strong>ON</strong>.</li>
-  <li><strong>2nd Door Shut (<code>OPEN &rarr; CLOSED</code>, Light ON):</strong> Bathroom Light (<code>L1</code>) and Exhaust Fan (<code>L3</code>) turn <strong>OFF</strong> (after short timer).</li>
+  <li><strong>1st Door Shut (<code>OPEN &rarr; CLOSED</code>, Light OFF):</strong> Bathroom Light (<code>L1</code>) and Exhaust Fan (<code>L2</code>) turn <strong>ON</strong>.</li>
+  <li><strong>2nd Door Shut (<code>OPEN &rarr; CLOSED</code>, Light ON):</strong> Bathroom Light (<code>L1</code>) and Exhaust Fan (<code>L2</code>) turn <strong>OFF</strong> (after short timer).</li>
 </ol>
 
 <h2 id="wiring">Wiring Diagram (Tinxy 3+1)</h2>
 <figure class="diagram-card">
   <img src="assets/images/tinxy-3plus1-bathroom-wiring.png" alt="High-resolution wiring diagram for Tinxy 3+1 module with bathroom light, exhaust fan, and magnetic reed door sensor" loading="lazy" style="width:100%;height:auto;border-radius:8px;">
   <figcaption><b>Figure 1.</b> Standalone Tinxy 3+1 Bathroom Wiring: 2 &times; Black Pairs = Switch Inputs (<code>S1</code> Light Sw, <code>S2</code> Exhaust Sw, <code>S3</code> Reed Sensor, <code>S4</code> Unused) and 3 &times; Green Pairs = Mains (<code>N</code>, <code>L</code>) &amp; Load Outputs (<code>L1</code> Light, <code>L2</code> Exhaust Fan, <code>L3</code> Empty Dummy, <code>FAN</code> Unused).</figcaption>
+</figure>
+
+<h3>Before vs. After: Anchor Switch (A1) &amp; Tinxy (T1) Retrofit</h3>
+<figure class="diagram-card">
+  <img src="assets/images/anchor-a1-to-tinxy-t1.png" alt="Before and after wiring comparison showing original Anchor switch A1 connected to Phase P and Load, versus Tinxy T1 retrofit with Anchor A1 on S1 and Reed Switch on S3" loading="lazy" style="width:100%;height:auto;border-radius:8px;">
+  <figcaption><b>Figure 2.</b> How your existing Anchor switch (<code>A1</code>) retrofits into Tinxy (<code>T1</code>): originally <code>P</code> enters <code>A1</code> and goes straight to the bulb. After inserting <code>T1</code>, the bulb wire moves onto <code>L1</code>, <code>A1</code> bridges <code>P &rarr; S1</code>, and the Reed Switch wires identically across <code>P &rarr; S3</code> (with <code>L3</code> empty).</figcaption>
 </figure>
 
 <div class="box danger"><span class="label">230 V AC Mains Safety</span><p>Switch inputs (<code>S1&ndash;S3</code>) bridge Phase (<code>L</code>) and are non-isolated. Switch OFF the MCB before opening the switchboard, use <strong>1,100 V-rated 0.5&ndash;0.75 mm&sup2; insulated wire</strong> in PVC conduit/casing for the reed loop, and keep the enclosed MC-38 capsule on the exterior door frame away from water spray.</p></div>

@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 660" width="2320" height="1320" font-family="DejaVu Sans, Arial, sans-serif">
+  <rect width="1160" height="660" fill="#0f1419"/>
+
+  <!-- Header -->
+  <text x="36" y="42" fill="#f8fafc" font-size="23" font-weight="700">Before vs. After: Anchor Switch (A1) + Tinxy (T1) + Reed Switch</text>
+  <text x="36" y="68" fill="#94a3b8" font-size="13.5">Your original A1 wiring compared to the Tinxy T1 retrofit — and why the Reed Switch connects identically to A1 (P → S3)</text>
+
+  <!-- ==================== LEFT PANEL: ORIGINAL SETUP ==================== -->
+  <rect x="36" y="92" width="430" height="504" rx="12" fill="#131a24" stroke="#334155" stroke-width="2"/>
+  <text x="58" y="124" fill="#f8fafc" font-size="16" font-weight="700">1. ORIGINAL SETUP (Before Tinxy)</text>
+
+  <!-- Mains Box (Left) -->
+  <rect x="64" y="148" width="176" height="96" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="80" y="172" fill="#cbd5e1" font-size="13" font-weight="700">230V AC MAINS</text>
+  <circle cx="84" cy="196" r="5" fill="#3b82f6"/>
+  <text x="96" y="201" fill="#93c5fd" font-size="13" font-weight="700">N (Neutral)</text>
+  <circle cx="84" cy="224" r="5" fill="#ef4444"/>
+  <text x="96" y="229" fill="#fca5a5" font-size="13" font-weight="700">P (Phase / Live)</text>
+
+  <!-- Anchor Switch A1 (Left) -->
+  <rect x="64" y="294" width="176" height="124" rx="8" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
+  <text x="80" y="320" fill="#fde047" font-size="14" font-weight="700">ANCHOR A1</text>
+  <text x="80" y="338" fill="#94a3b8" font-size="11">Standard wall switch</text>
+  <text x="80" y="368" fill="#fca5a5" font-size="13" font-weight="700">IN  ← P (Phase)</text>
+  <text x="80" y="398" fill="#fde047" font-size="13" font-weight="700">OUT → Load (Bulb)</text>
+
+  <!-- Bulb / Load 1 (Left) -->
+  <rect x="292" y="294" width="150" height="124" rx="8" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+  <text x="310" y="322" fill="#fde047" font-size="14" font-weight="700">BULB (Load 1)</text>
+  <text x="310" y="358" fill="#93c5fd" font-size="12.5" font-weight="700">Return → N</text>
+  <text x="310" y="398" fill="#fef08a" font-size="12.5" font-weight="700">Live ← A1 OUT</text>
+
+  <!-- Left Panel Wires (zero crossings) -->
+  <!-- P from Mains to A1 IN via left bus -->
+  <path d="M 64 224 L 48 224 L 48 364 L 64 364" fill="none" stroke="#ef4444" stroke-width="3"/>
+  <!-- N from Mains top to Bulb Return -->
+  <path d="M 240 196 L 367 196 L 367 294" fill="none" stroke="#3b82f6" stroke-width="3"/>
+  <!-- A1 OUT to Bulb Live -->
+  <path d="M 240 394 L 292 394" fill="none" stroke="#eab308" stroke-width="3"/>
+
+  <!-- Left Summary Note -->
+  <rect x="64" y="452" width="378" height="118" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="80" y="480" fill="#e2e8f0" font-size="13" font-weight="700">Original Understanding = Correct:</text>
+  <text x="80" y="505" fill="#cbd5e1" font-size="12">• Input wire to A1 is P (Phase).</text>
+  <text x="80" y="528" fill="#cbd5e1" font-size="12">• Output wire from A1 goes directly to Bulb.</text>
+  <text x="80" y="551" fill="#cbd5e1" font-size="12">• Bulb’s other wire returns to N in ceiling.</text>
+
+  <!-- ==================== RIGHT PANEL: AFTER RETROFIT ==================== -->
+  <rect x="490" y="92" width="634" height="504" rx="12" fill="#131a24" stroke="#38bdf8" stroke-width="2"/>
+  <text x="512" y="124" fill="#38bdf8" font-size="16" font-weight="700">2. AFTER RETROFIT (Tinxy T1 + Anchor A1 + Reed Switch)</text>
+
+  <!-- Mains Box (Right) -->
+  <rect x="522" y="148" width="168" height="92" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+  <text x="536" y="170" fill="#cbd5e1" font-size="12.5" font-weight="700">230V AC MAINS</text>
+  <circle cx="540" cy="192" r="4.5" fill="#3b82f6"/>
+  <text x="552" y="197" fill="#93c5fd" font-size="12.5" font-weight="700">N (Neutral)</text>
+  <circle cx="540" cy="220" r="4.5" fill="#ef4444"/>
+  <text x="552" y="225" fill="#fca5a5" font-size="12.5" font-weight="700">P (Phase / L)</text>
+
+  <!-- Anchor Switch A1 (Right) -->
+  <rect x="522" y="266" width="168" height="106" rx="8" fill="#1e293b" stroke="#eab308" stroke-width="2"/>
+  <text x="536" y="290" fill="#fde047" font-size="13.5" font-weight="700">ANCHOR A1</text>
+  <text x="536" y="307" fill="#94a3b8" font-size="10.5">Kept on wall plate</text>
+  <text x="536" y="331" fill="#fca5a5" font-size="12.5" font-weight="700">IN  ← P (Phase)</text>
+  <text x="536" y="357" fill="#fde047" font-size="12.5" font-weight="700">OUT → Tinxy S1</text>
+
+  <!-- Reed Switch (Right) -->
+  <rect x="522" y="398" width="168" height="114" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="2"/>
+  <text x="536" y="422" fill="#6ee7b7" font-size="13.5" font-weight="700">REED SWITCH</text>
+  <text x="536" y="439" fill="#a7f3d0" font-size="10.5">Wired just like A1</text>
+  <text x="536" y="467" fill="#fca5a5" font-size="12.5" font-weight="700">Wire 1 ← P (Phase)</text>
+  <text x="536" y="495" fill="#ecfdf5" font-size="12.5" font-weight="700">Wire 2 → Tinxy S3</text>
+
+  <!-- Tinxy T1 Module (Center-Right) -->
+  <rect x="740" y="148" width="200" height="394" rx="10" fill="#18202c" stroke="#38bdf8" stroke-width="2"/>
+  <text x="840" y="172" fill="#f8fafc" font-size="14.5" font-weight="700" text-anchor="middle">TINXY T1 MODULE</text>
+
+  <!-- Power Terminals: N & L -->
+  <rect x="754" y="182" width="172" height="58" rx="6" fill="#052e16" stroke="#22c55e" stroke-width="1.2"/>
+  <text x="766" y="202" fill="#93c5fd" font-size="12.5" font-weight="700">N  ← Mains N</text>
+  <text x="766" y="226" fill="#fca5a5" font-size="12.5" font-weight="700">L  ← Mains P</text>
+
+  <!-- Channel 1: S1 -> L1 -->
+  <rect x="754" y="266" width="172" height="106" rx="6" fill="#090d12" stroke="#eab308" stroke-width="1.5"/>
+  <text x="766" y="288" fill="#fde047" font-size="12" font-weight="700">CHANNEL 1 (Light)</text>
+  <text x="766" y="314" fill="#cbd5e1" font-size="11.5">Relay switches L → L1</text>
+  <text x="766" y="357" fill="#fde047" font-size="12" font-weight="700">S1 ← A1  |  L1 → Bulb</text>
+
+  <!-- Channel 3: S3 -> L3 (Dummy) -->
+  <rect x="754" y="398" width="172" height="114" rx="6" fill="#090d12" stroke="#10b981" stroke-width="1.5"/>
+  <text x="766" y="420" fill="#6ee7b7" font-size="12" font-weight="700">CHANNEL 3 (Dummy)</text>
+  <text x="766" y="446" fill="#cbd5e1" font-size="11.5">S3 senses Reed state</text>
+  <text x="766" y="495" fill="#6ee7b7" font-size="11.5" font-weight="700">S3 ← Reed | L3 Empty</text>
+
+  <text x="840" y="532" fill="#64748b" font-size="10.5" text-anchor="middle">(Ch 2: Exhaust S2 → L2)</text>
+
+  <!-- Bulb (Right) -->
+  <rect x="974" y="276" width="132" height="106" rx="8" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
+  <text x="988" y="304" fill="#fde047" font-size="13.5" font-weight="700">BULB (Load 1)</text>
+  <text x="988" y="330" fill="#93c5fd" font-size="12" font-weight="700">Return → N</text>
+  <text x="988" y="358" fill="#fef08a" font-size="12" font-weight="700">Live ← L1</text>
+
+  <!-- L3 Empty Badge -->
+  <rect x="974" y="464" width="132" height="48" rx="8" fill="#0f172a" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="1040" y="485" fill="#94a3b8" font-size="12" font-weight="700" text-anchor="middle">L3 = EMPTY</text>
+  <text x="1040" y="502" fill="#64748b" font-size="10.5" text-anchor="middle">No bulb wired</text>
+
+  <!-- Right Panel Wires (ZERO crossings!) -->
+  <!-- P bus on far left of Right panel -> Mains P, A1 IN, Reed Wire 1 -->
+  <path d="M 522 220 L 504 220 L 504 463 L 522 463" fill="none" stroke="#ef4444" stroke-width="3"/>
+  <line x1="504" y1="327" x2="522" y2="327" stroke="#ef4444" stroke-width="3"/>
+  <!-- Mains P -> Tinxy L -->
+  <path d="M 690 220 L 754 220" fill="none" stroke="#ef4444" stroke-width="3"/>
+  <!-- Mains N -> Tinxy N AND routed above Tinxy to Bulb Return -->
+  <path d="M 690 192 L 754 192" fill="none" stroke="#3b82f6" stroke-width="3"/>
+  <path d="M 716 192 L 716 134 L 1040 134 L 1040 276" fill="none" stroke="#3b82f6" stroke-width="2.5"/>
+  <!-- A1 OUT -> Tinxy S1 -->
+  <path d="M 690 353 L 754 353" fill="none" stroke="#eab308" stroke-width="3"/>
+  <!-- Reed Wire 2 -> Tinxy S3 -->
+  <path d="M 690 491 L 754 491" fill="none" stroke="#10b981" stroke-width="3"/>
+  <!-- Tinxy L1 -> Bulb Live -->
+  <path d="M 926 353 L 974 353" fill="none" stroke="#eab308" stroke-width="3"/>
+  <!-- Tinxy L3 -> EMPTY -->
+  <path d="M 926 491 L 974 491" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/>
+
+  <!-- Bottom Note in Right Panel -->
+  <text x="522" y="564" fill="#cbd5e1" font-size="12">Key point: Reed Switch &amp; Anchor A1 wire identically (P → S3 and P → S1).</text>
+  <text x="522" y="582" fill="#94a3b8" font-size="11.5">Only the Bulb wire moves off A1 onto Tinxy L1.</text>
+
+  <!-- Footer Banner -->
+  <rect x="36" y="610" width="1088" height="34" rx="6" fill="#450a0a" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="52" y="632" fill="#fecaca" font-size="12.5" font-weight="700">SAFETY: Switch OFF main MCB before wiring. Reed switch loop carries 230V Phase (P) — use 1,100V-rated 0.5–0.75 mm² insulated wire.</text>
+</svg>
