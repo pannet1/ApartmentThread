@@ -102,10 +102,25 @@
 <h4 id="tracka-mount">A6. Final Door Frame Mounting</h4>
 <ol>
   <li>Mount the reed switch (in TicTac shell or original MC-38 housing) on the exterior door frame using VHB tape or screws.</li>
-  <li>Mount the magnet on the moving door leaf, aligned with the reed switch, 5&ndash;10 mm gap when closed.</li>
+  <li>Mount the magnet on the moving door leaf, aligned with the reed switch, <strong>2&ndash;5 mm gap</strong> when closed (tight enough that minor ajar door play does not chatter the reed).</li>
   <li>Route the wires along the door frame into the switchboard box.</li>
-  <li>Open and close the door several times &mdash; confirm Tinxy app shows Channel 3 toggling.</li>
+  <li>Open and close the door several times &mdash; confirm Tinxy app shows Channel 3 (<code>ds</code>) toggling.</li>
 </ol>
+
+<h4 id="tracka-scenes">A7. Tinxy App Scenes (3-Scene Edge-Latch Occupancy Logic)</h4>
+<p>If running stock Tinxy firmware with app Scenes (no ESPHome flashing), use an unused channel (<strong><code>Ch4</code>, load empty</strong>) as a 1-bit edge latch. Without <code>Ch4</code>, flipping <code>Light</code> while <code>ds = ON</code> immediately satisfies the opposite scene:</p>
+<ol>
+  <li><strong>Sync polarity once:</strong> With the door <strong>shut</strong> and light <strong>OFF</strong>, make sure <code>ds</code> shows <strong><code>ON</code></strong> in the Tinxy app (tap <code>ds</code> once in the app if inverted, so <code>ON = closed</code> and <code>OFF = open</code>).</li>
+  <li><strong>Create the 3 scenes in Tinxy:</strong></li>
+</ol>
+
+<div class="scroll"><table><thead><tr><th>Scene</th><th>IF (All Conditions / AND)</th><th>THEN (Actions)</th></tr></thead><tbody>
+<tr><td><strong>Enter (Light ON)</strong></td><td><code>ds = ON</code> &amp; <code>Light = OFF</code> &amp; <code>Ch4 = OFF</code></td><td><code>Ch4 &rarr; ON</code>, <code>Light &rarr; ON</code> <small>(+ Exhaust ON)</small></td></tr>
+<tr><td><strong>Exit (Light OFF)</strong></td><td><code>ds = ON</code> &amp; <code>Light = ON</code> &amp; <code>Ch4 = OFF</code></td><td><code>Ch4 &rarr; ON</code>, <code>Light &rarr; OFF</code> <small>(optional <code>THEN</code> timer)</small></td></tr>
+<tr><td><strong>null (Latch Reset)</strong></td><td><code>ds = OFF</code></td><td><code>Ch4 &rarr; OFF</code></td></tr>
+</tbody></table></div>
+
+<div class="box ok"><span class="label">Why the 3rd Scene (<code>null</code>) Matters</span><p><code>Ch4</code> locks out the opposite scene as soon as <code>Light</code> flips, and <code>null</code> resets <code>Ch4 = OFF</code> only when the door opens (<code>ds = OFF</code>). This gives clean alternating occupancy (<code>OFF &rarr; ON</code>, then <code>ON &rarr; OFF</code>) with zero 1-minute cooldown delay.</p></div>
 
 
 

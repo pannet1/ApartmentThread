@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Door Contact Sensor (DS-1) &mdash; Standalone Builds</title><link rel="stylesheet" href="../assets/style.css"></head>
 <body><div id="reading-progress"></div><div class="wrap"><aside class="sidebar" data-ui><a href="index.html" class="brand"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 0 1 18 0"/><circle cx="12" cy="12" r="2.5"/><path d="M7.5 12a4.5 4.5 0 0 1 9 0"/></svg></div><div>Standalone Builds<small>No HASS Server</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
 <div class="nav-group"><h4>Non-HASS Setups</h4><a href="index.html"><span>Calling Bell &amp; Talking Clock</span><span class="badge badge-ok">BELL</span></a><a href="door-sensor.html" aria-current="page"><span>Door Contact Sensor</span><span class="badge badge-ok">DS-1</span></a></div>
-<div class="nav-group"><h4>On This Page</h4><a href="#engineering"><span>Hardwired Dummy Channel</span></a><a href="#wiring"><span>Wiring Diagram</span></a><a href="#parts"><span>Hardware Parts List</span></a></div>
+<div class="nav-group"><h4>On This Page</h4><a href="#engineering"><span>Hardwired Dummy Channel</span></a><a href="#scenes"><span>Tinxy App Scenes</span></a><a href="#wiring"><span>Wiring Diagram</span></a><a href="#parts"><span>Hardware Parts List</span></a></div>
 </details><div class="sidebar-footer"><div><b>Local-first · Standalone</b></div><div class="license-pill"><span>No HASS Server</span></div></div></aside>
 <main class="main"><div class="doc wide"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Standalone Builds</a> &rsaquo; <span>Door Contact Sensor (DS-1)</span></nav><h1>Door Contact Sensor</h1><p class="lede">Standalone hardwired magnetic reed door sensor wired directly into a Tinxy smart switch module&rsquo;s <code>S3</code> dummy channel. Zero server, zero batteries, sub-5 ms response.</p>
 
@@ -18,8 +18,24 @@
 <h3>2-State Logic (Toggle on Door Shut, No Server Required)</h3>
 <ol>
   <li><strong>1st Door Shut (<code>OPEN &rarr; CLOSED</code>, Light OFF):</strong> Bathroom Light (<code>L1</code>) and Exhaust Fan (<code>L2</code>) turn <strong>ON</strong>.</li>
-  <li><strong>2nd Door Shut (<code>OPEN &rarr; CLOSED</code>, Light ON):</strong> Bathroom Light (<code>L1</code>) and Exhaust Fan (<code>L2</code>) turn <strong>OFF</strong> (after short timer).</li>
+  <li><strong>2nd Door Shut (<code>OPEN &rarr; CLOSED</code>, Light ON):</strong> Bathroom Light (<code>L1</code>) and Exhaust Fan (<code>L2</code>) turn <strong>OFF</strong> (optional delay timer in <code>THEN</code>).</li>
 </ol>
+
+<h2 id="scenes">Tinxy App Scenes (3-Scene Edge-Latch Setup)</h2>
+<p>On stock Tinxy firmware, a reed switch on <code>S3</code> (<code>ds</code>) flips state on every transition, and evaluating two stateless scenes (<code>ds = ON &amp; Light = OFF</code> vs <code>ds = ON &amp; Light = ON</code>) without a lock causes immediate re-triggering. Use unused <strong>Channel 4 (<code>Ch4</code>, load empty)</strong> as a 1-bit edge latch alongside <code>ds</code>:</p>
+
+<ol>
+  <li><strong>Sync <code>ds</code> polarity once:</strong> With the door <strong>shut</strong> and light <strong>OFF</strong>, confirm <code>ds</code> shows <strong><code>ON</code></strong> in the Tinxy app (tap <code>ds</code> once in the app if inverted so <code>ON = closed</code>, <code>OFF = open</code>).</li>
+  <li><strong>Keep reed resting gap tight (2&ndash;5 mm):</strong> Prevents an ajar or rattling door from briefly dropping <code>ds</code> to <code>OFF</code> and bouncing back to <code>ON</code>.</li>
+</ol>
+
+<div class="scroll"><table><thead><tr><th>Scene Name</th><th>IF (Condition)</th><th>THEN (Action)</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><strong>Enter (Light ON)</strong></td><td><code>ds = ON</code> <strong>AND</strong> <code>Light = OFF</code> <strong>AND</strong> <code>Ch4 = OFF</code></td><td><code>Ch4 &rarr; ON</code>, <code>Light &rarr; ON</code> <small>(+ Exhaust ON)</small></td><td>Turns light ON on 1st shut; sets <code>Ch4</code> mutex so Exit cannot immediately fire.</td></tr>
+<tr><td><strong>Exit (Light OFF)</strong></td><td><code>ds = ON</code> <strong>AND</strong> <code>Light = ON</code> <strong>AND</strong> <code>Ch4 = OFF</code></td><td><code>Ch4 &rarr; ON</code>, <code>Light &rarr; OFF</code> <small>(optional <code>THEN</code> timer)</small></td><td>Turns light OFF on 2nd shut; sets <code>Ch4</code> mutex so Enter cannot immediately fire.</td></tr>
+<tr><td><strong>null (Reset Latch)</strong></td><td><code>ds = OFF</code></td><td><code>Ch4 &rarr; OFF</code></td><td>Re-arms <code>Ch4</code> when the door opens for the next shut event.</td></tr>
+</tbody></table></div>
+
+<div class="box ok"><span class="label">Verified Behavior</span><p>Because <code>Ch4</code> locks out the opposite scene while <code>ds</code> stays <code>ON</code> and resets only when <code>ds = OFF</code>, each open-and-shut cycle alternates the light cleanly (<code>OFF &rarr; ON</code> on entry, <code>ON &rarr; OFF</code> on exit) with zero 1-minute cooldown dead time.</p></div>
 
 <h2 id="wiring">Wiring Diagram (Tinxy 3+1)</h2>
 <figure class="diagram-card">
