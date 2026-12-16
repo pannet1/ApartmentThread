@@ -31,10 +31,10 @@ The documentation is organized into two independent divisions so standalone setu
 * **[Installation Guide](hass/install.html)** — 5-stage sequential physical build, flashing, and commissioning instructions.
 * **[Sensing Reference](hass/sensing.html)** — mmWave radar wave propagation, enclosure tuning, and radar vs. PIR physics.
 
-### 2. Standalone Setups ([`doorbell/`](doorbell/))
+### 2. Standalone Setups ([`standalone/`](standalone/))
 
-* **[Calling Bell & Talking Clock](doorbell/index.html)** — Local-only ESP-12F + PCF8563 + PAM8403 + 433 MHz calling bell and talking clock, independent of Home Assistant.
-* **[Door Contact Sensor (`DS-1`)](doorbell/door-sensor.html)** — Standalone door contact sensor guide (hardwired reed switch or Matter-over-Thread), independent of Home Assistant.
+* **[Calling Bell & Talking Clock](standalone/index.html)** — Local-only ESP-12F + PCF8563 + PAM8403 + 433 MHz calling bell and talking clock, independent of Home Assistant.
+* **[Door Contact Sensor (`DS-1`)](standalone/door-sensor.html)** — Standalone door contact sensor guide (hardwired reed switch or Matter-over-Thread), independent of Home Assistant.
 
 ---
 

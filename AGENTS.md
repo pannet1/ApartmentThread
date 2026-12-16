@@ -34,7 +34,7 @@ Never confuse the top-level wiki navigation with a physical build timeline:
      * `thread-router.html` (`BR-1`): M5Stack ESP32-H2 802.15.4 radio on 3.3V UART2.
      * `sensor.html` (`PS-1`): Sentinel mmWave radar (LD2410S + XIAO nRF52840).
      * `switch.html` (`SW-1`): Tinxy 4+1 modular switch plates with fan regulators.
-   * **Note:** `doorbell/` (`doorbell/index.html` for Calling Bell & Talking Clock, `doorbell/door-sensor.html` for DS-1) is a separate, standalone division with its own UI and no Home Assistant server dependency; do not mix `hass/` and `doorbell/` navigation.
+   * **Note:** `standalone/` (`standalone/index.html` for Calling Bell & Talking Clock, `standalone/door-sensor.html` for DS-1) is a separate, standalone division with its own UI and no Home Assistant server dependency; do not mix `hass/` and `standalone/` navigation.
    * **STRICT BOUNDARY:** **PROHIBITED:** Never put multi-step testing sequences, installation checklists, or commissioning procedures on component pages. Link to the corresponding `install-*.html` stage instead.
 3. **Planning & Procurement (`bom.html` &rarr; `inventory.html` &rarr; `open.html`)**
    * *Phase: Budget, Sourcing & Verification Gates.*
@@ -93,7 +93,7 @@ The home page (`hass/index.html`) is a **permanent executive dashboard and proje
 
 ## 5. Structural & Formatting Uniformity Standards
 
-Every page in `hass/` and `doorbell/` must adhere to these exact structural conventions:
+Every page in `hass/` and `standalone/` must adhere to these exact structural conventions:
 
 ### A. Title Tag Format
 Must strictly follow: `<Page Title> &mdash; Apartment Thread`
@@ -170,7 +170,7 @@ Must strictly feature the 5 nav-groups in chronological order with exact badges:
    * Calling `mare-browser` spawns lingering headless Chromium processes that cause memory exhaustion and hang task sessions.
    * All HTML parsing, DOM validation, link checking, and state verification **MUST** be performed via CLI Python scripts.
 2. **Automated Verification After Edits:**
-   * Whenever files in `hass/` or `doorbell/` are modified, always execute:
+   * Whenever files in `hass/` or `standalone/` are modified, always execute:
      ```bash
      python3 scripts/sync_state.py
      ```
@@ -179,7 +179,7 @@ Must strictly feature the 5 nav-groups in chronological order with exact badges:
      python3 -c '
      import glob, re, os
      from urllib.parse import urlparse
-     files = sorted(glob.glob("hass/*.html") + glob.glob("doorbell/*.html"))
+     files = sorted(glob.glob("hass/*.html") + glob.glob("standalone/*.html"))
      anchors = {os.path.normpath(f): set(re.findall(r"id=[\"\x27]([^\x27\"\s>]+)[\"\x27]", open(f).read())) for f in files}
      broken = []
      for f in files:
