@@ -97,6 +97,9 @@
 <h2 id="basement-assembly">BOX 2A &amp; 2B: BASEMENT 2-BOX SPLIT</h2>
 <p>Keep low-voltage electronics and 230V motor contactors in <strong>two separate boxes</strong>: <strong>Box 2A</strong> (<code>120&times;200&times;75 mm</code> IP65 ABS) holds the <code>7&times;9 cm</code> ESP32 brain PCB; <strong>Box 2B</strong> (standard <code>8-Way PVC DIN DB</code>) holds the 25A contactors and selector switches. Only <strong>5 thin wires</strong> connect them.</p>
 
+<div class="box info"><span class="label">Borewell Retrofit Layout (Integrating <code>bore-motor-controller.png</code>)</span><p>When retrofitting an existing capacitor-start manual borewell panel (e.g., Green Start <em>&ldquo;Don&rsquo;t Press &gt;5 Sec&rdquo;</em> + Red NC Stop), you can build <strong>Box 2A</strong> with the <code>ESP32-S3</code> + <code>HLK-5M05</code> + <code>DS3231</code> + <code>2-Ch Relay</code> + <code>1.65V Midpoint</code> + <code>3.5mm Jack</code> + <code>SCT-013</code> clamp shown below&mdash;zero cutting of thick motor cables.</p></div>
+<figure class="diagram-card" data-reveal><img src="assets/images/bore-motor-controller.png" alt="Custom Borewell Automation real-world assembly view with HLK-5M05, ESP32-S3, 2-Ch Relay, DS3231, 1.65V midpoint divider, 3.5mm jack, and SCT-013 split-core CT" style="width:100%;height:auto;border-radius:8px;" loading="lazy"><figcaption><b>Borewell Retrofit Reference Assembly (ESP32-S3 + SCT-013).</b> 1: HLK-5M05 5V SMPS | 2: ESP32-S3 DevKit | 3: 2-Ch 5V Relay | 4: DS3231 RTC | 5: 1.65V Midpoint (R1=10k&Omega;, R2=10k&Omega;, C1=10&micro;F + burden) | 6: 3.5mm TRS Jack | 7: SCT-013 Split-Core CT.</figcaption></figure>
+<div class="box danger"><span class="label">2 Critical Corrections Before Wiring From the Diagram</span><ul><li><strong>Clamp 1 Conductor Only:</strong> The <code>SCT-013</code> jaw must clip around <strong>only the single insulated Live (<code>L</code>) wire</strong> inside the MCB/starter box&mdash;never around the multi-core pump cable or PVC conduit (Live + Neutral cancel out to 0&nbsp;A).</li><li><strong>Start-Capacitor Protection (2-Relay Pulse/Break):</strong> Never hold a relay closed across a manual starter&rsquo;s Green Start button (<em>&ldquo;Don&rsquo;t Press &gt;5 Sec&rdquo;</em>). Wire <strong>Relay 1 (NO/COM)</strong> across the Green Start button for a <strong>2.0&nbsp;s start pulse only</strong>, and wire <strong>Relay 2 (NC/COM)</strong> in <strong>series with the Red NC Stop button</strong> (pulsed open for 1.5&nbsp;s to disconnect on dry-run). If using <code>SCT-013-000</code> (100A/50mA), solder a <code>68&Omega;</code> burden resistor across Tip&ndash;Sleeve (or use <code>SCT-013-030</code> 30A/1V which has an internal burden).</li></ul></div>
 <figure class="diagram-card" data-reveal><svg viewBox="0 0 880 390" role="img" aria-label="Box 2A and Box 2B Basement 2-box split wire-by-wire diagram">
   <rect x="14" y="14" width="852" height="362" rx="12" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.5"/>
   <text x="440" y="36" class="t-fg" font-size="11.5" text-anchor="middle" font-weight="700">BASEMENT 2-BOX SPLIT (BOX 2A: BRAIN BOX | BOX 2B: 8-WAY DIN DB CONTACTOR BOX)</text>
@@ -106,39 +109,39 @@
   <text x="262" y="68" class="t-fg" font-size="9.5" text-anchor="middle" font-weight="700">BOX 2A: BRAIN BOX (120&times;200&times;75 mm ABS &mdash; 7&times;9 cm PCB)</text>
 
   <rect x="42" y="80" width="128" height="64" rx="6" fill="var(--surface)" stroke="#ef4444" stroke-width="1.3"/>
-  <text x="106" y="100" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">HI-LINK 5V SMPS</text>
+  <text x="106" y="100" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">HLK-5M05 5V SMPS</text>
   <text x="106" y="115" class="t-mut" font-size="7.5" text-anchor="middle">1A Fuse &larr; 230V L/N</text>
   <text x="106" y="130" class="t-fg" font-size="7.5" text-anchor="middle">+5V / GND (+100&micro;F)</text>
 
   <rect x="42" y="158" width="128" height="64" rx="6" fill="var(--surface)" stroke="#f97316" stroke-width="1.4"/>
-  <text x="106" y="178" fill="#f97316" font-size="8.5" text-anchor="middle" font-weight="700">HC-12 (433 RX)</text>
-  <text x="106" y="193" class="t-mut" font-size="7.5" text-anchor="middle">TXD &rarr; GPIO26</text>
-  <text x="106" y="208" class="t-mut" font-size="7.5" text-anchor="middle">RXD &larr; GPIO25</text>
+  <text x="106" y="178" fill="#f97316" font-size="8.5" text-anchor="middle" font-weight="700">HC-12 (OPT. OHT)</text>
+  <text x="106" y="193" class="t-mut" font-size="7.5" text-anchor="middle">TXD &rarr; GPIO18</text>
+  <text x="106" y="208" class="t-mut" font-size="7.5" text-anchor="middle">RXD &larr; GPIO17</text>
 
   <rect x="42" y="236" width="128" height="64" rx="6" fill="var(--surface)" stroke="#22c55e" stroke-width="1.4"/>
   <text x="106" y="256" fill="#22c55e" font-size="8.5" text-anchor="middle" font-weight="700">PC817 2-CH OPTO</text>
   <text x="106" y="271" class="t-mut" font-size="7.5" text-anchor="middle">IN1/IN2 &larr; Sump Floats</text>
-  <text x="106" y="286" class="t-mut" font-size="7.5" text-anchor="middle">V1/V2 &rarr; GPIO27/14</text>
+  <text x="106" y="286" class="t-mut" font-size="7.5" text-anchor="middle">V1/V2 &rarr; GPIO12/13</text>
 
   <rect x="200" y="80" width="142" height="142" rx="6" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.6"/>
-  <text x="271" y="100" class="t-fg" font-size="9.5" text-anchor="middle" font-weight="700">ESP32 DEVKIT V1</text>
-  <text x="271" y="118" class="t-mut" font-size="7.5" text-anchor="middle">5V / GND &larr; Hi-Link</text>
-  <text x="271" y="136" class="t-fg" font-size="7.5" text-anchor="middle">GPIO26/25 &harr; HC-12</text>
-  <text x="271" y="154" class="t-fg" font-size="7.5" text-anchor="middle">GPIO27/14 &larr; PC817</text>
-  <text x="271" y="172" class="t-fg" font-size="7.5" text-anchor="middle">GPIO21/22 &harr; DS3231</text>
-  <text x="271" y="190" fill="#38bdf8" font-size="7.5" text-anchor="middle">GPIO32/33 &harr; PZEM</text>
-  <text x="271" y="208" fill="#a855f7" font-size="7.5" text-anchor="middle">GPIO16/17 &rarr; Relays</text>
+  <text x="271" y="100" class="t-fg" font-size="9.5" text-anchor="middle" font-weight="700">ESP32-S3 DEVKIT</text>
+  <text x="271" y="118" class="t-mut" font-size="7.5" text-anchor="middle">5V / GND &larr; HLK-5M05</text>
+  <text x="271" y="136" class="t-fg" font-size="7.5" text-anchor="middle">GPIO18/17 &harr; HC-12</text>
+  <text x="271" y="154" class="t-fg" font-size="7.5" text-anchor="middle">GPIO12/13 &larr; PC817</text>
+  <text x="271" y="172" class="t-fg" font-size="7.5" text-anchor="middle">GPIO8/9 &harr; DS3231</text>
+  <text x="271" y="190" fill="#38bdf8" font-size="7.5" text-anchor="middle">GPIO4 &larr; SCT-013</text>
+  <text x="271" y="208" fill="#a855f7" font-size="7.5" text-anchor="middle">GPIO10/11 &rarr; Relays</text>
 
   <rect x="200" y="236" width="142" height="64" rx="6" fill="var(--surface)" stroke="#38bdf8" stroke-width="1.3"/>
-  <text x="271" y="256" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">DS3231 + PZEM-004T</text>
-  <text x="271" y="272" class="t-mut" font-size="7.5" text-anchor="middle">SDA/SCL &harr; 21/22</text>
-  <text x="271" y="287" fill="#38bdf8" font-size="7.5" text-anchor="middle">Pump 1 Live thru 100A CT</text>
+  <text x="271" y="256" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">DS3231 + SCT-013</text>
+  <text x="271" y="272" class="t-mut" font-size="7.5" text-anchor="middle">SDA/SCL &harr; GPIO8/9</text>
+  <text x="271" y="287" fill="#38bdf8" font-size="7.5" text-anchor="middle">3.5mm + 1.65V Midpoint</text>
 
   <rect x="366" y="110" width="116" height="112" rx="6" fill="var(--surface)" stroke="#a855f7" stroke-width="1.5"/>
   <text x="424" y="132" fill="#a855f7" font-size="8.5" text-anchor="middle" font-weight="700">2-CH 5V RELAY</text>
-  <text x="424" y="152" class="t-fg" font-size="7.5" text-anchor="middle">IN1/IN2 &larr; 16/17</text>
-  <text x="424" y="172" class="t-mut" font-size="7.5" text-anchor="middle">NO1 &rarr; Selector 1</text>
-  <text x="424" y="192" class="t-mut" font-size="7.5" text-anchor="middle">NO2 &rarr; Selector 2</text>
+  <text x="424" y="152" class="t-fg" font-size="7.5" text-anchor="middle">IN1/IN2 &larr; 10/11</text>
+  <text x="424" y="172" class="t-mut" font-size="7.5" text-anchor="middle">CH1 &rarr; Start (2s)</text>
+  <text x="424" y="192" class="t-mut" font-size="7.5" text-anchor="middle">CH2 &rarr; Stop NC</text>
 
   <line x1="170" y1="112" x2="200" y2="112" stroke="#ef4444" stroke-width="1.6"/>
   <line x1="170" y1="190" x2="200" y2="136" stroke="#f97316" stroke-width="1.6"/>
@@ -186,44 +189,42 @@
 <h3>Box 2A &mdash; Low-Voltage Brain Box (Wire First)</h3>
 <figure class="diagram-card" data-reveal><img src="assets/images/basement-lv-pcb-wired.jpg" alt="Low-voltage ESP32 brain board wired on 7x9 cm blue Zero PCB with color-coded wires" style="width:100%;height:auto;border-radius:8px;" loading="lazy"><figcaption><b>Part A Visual Layout (7&times;9 cm Blue Zero PCB).</b> Red/Black = 5V &amp; GND | Orange = HC-12 UART | Green = PC817 Sump Floats | Blue = DS3231 &amp; CT | Purple = Relay Triggers.</figcaption></figure>
 <div class="scroll"><table><thead><tr><th>#</th><th>From (Part &amp; Pin)</th><th>To (Part &amp; Pin)</th><th>Notes</th></tr></thead><tbody>
-<tr><td><strong>1</strong></td><td><strong>Hi-Link</strong> <code>+Vo (5V)</code> / <code>-Vo (GND)</code></td><td><strong>ESP32</strong> <code>5V/GND</code>, <strong>HC-12</strong>, <strong>Relay</strong>, <strong>DS3231</strong>, <strong>PZEM-004T</strong></td><td>Solder <code>100 &micro;F</code> cap across 5V &amp; GND</td></tr>
-<tr><td><strong>2</strong></td><td><strong>HC-12 RX</strong> <code>TXD</code> / <code>RXD</code></td><td><strong>ESP32</strong> <code>GPIO26</code> / <code>GPIO25</code></td><td>Keep spring antenna inside ABS box</td></tr>
-<tr><td><strong>3</strong></td><td><strong>Sump_High Float</strong> (<code>COM/NC</code>) + 5V</td><td><strong>PC817 Input</strong> <code>IN1 / GND</code></td><td><code>PC817 V1</code> &rarr; <strong>ESP32</strong> <code>GPIO27</code></td></tr>
-<tr><td><strong>4</strong></td><td><strong>Sump_Low Float</strong> (<code>COM/NO</code>) + 5V</td><td><strong>PC817 Input</strong> <code>IN2 / GND</code></td><td><code>PC817 V2</code> &rarr; <strong>ESP32</strong> <code>GPIO14</code></td></tr>
-<tr><td><strong>5</strong></td><td><strong>PC817 Output</strong> <code>VCC / GND</code></td><td><strong>ESP32</strong> <code>3.3V / GND</code></td><td>&mdash;</td></tr>
-<tr><td><strong>6</strong></td><td><strong>DS3231 RTC</strong> <code>SDA / SCL</code></td><td><strong>ESP32</strong> <code>GPIO21 / GPIO22</code></td><td>Insert CR2032 coin cell</td></tr>
-<tr><td><strong>7</strong></td><td><strong>PZEM-004T v3</strong> <code>TX / RX</code> (5V/3.3V)</td><td><strong>ESP32</strong> <code>GPIO32 (RX2) / GPIO33 (TX2)</code></td><td>Also wire 230V <code>L/N</code> sense &amp; pass Pump 1 <code>T1</code> thru 100A CT ring</td></tr>
-<tr><td><strong>8</strong></td><td><strong>ESP32</strong> <code>GPIO16 / GPIO17</code></td><td><strong>2-Ch Relay</strong> <code>IN1 / IN2</code></td><td>&mdash;</td></tr>
+<tr><td><strong>1</strong></td><td><strong>HLK-5M05</strong> <code>+Vo (5V)</code> / <code>-Vo (GND)</code></td><td><strong>ESP32-S3</strong> <code>5V/GND</code>, <strong>Relay</strong>, <strong>DS3231</strong>, <strong>HC-12</strong></td><td>Solder <code>100 &micro;F</code> cap across 5V &amp; GND</td></tr>
+<tr><td><strong>2</strong></td><td><strong>HC-12 RX</strong> <code>TXD</code> / <code>RXD</code> (Optional)</td><td><strong>ESP32-S3</strong> <code>GPIO18</code> / <code>GPIO17</code></td><td>Only needed for 2-pump roof OHT mode</td></tr>
+<tr><td><strong>3</strong></td><td><strong>Sump_High Float</strong> (<code>COM/NC</code>) + 5V</td><td><strong>PC817 Input</strong> <code>IN1 / GND</code></td><td><code>PC817 V1</code> &rarr; <strong>ESP32-S3</strong> <code>GPIO12</code></td></tr>
+<tr><td><strong>4</strong></td><td><strong>Sump_Low Float</strong> (<code>COM/NO</code>) + 5V</td><td><strong>PC817 Input</strong> <code>IN2 / GND</code></td><td><code>PC817 V2</code> &rarr; <strong>ESP32-S3</strong> <code>GPIO13</code></td></tr>
+<tr><td><strong>5</strong></td><td><strong>PC817 Output</strong> <code>VCC / GND</code></td><td><strong>ESP32-S3</strong> <code>3.3V / GND</code></td><td>&mdash;</td></tr>
+<tr><td><strong>6</strong></td><td><strong>DS3231 RTC</strong> <code>SDA / SCL</code></td><td><strong>ESP32-S3</strong> <code>GPIO8 / GPIO9</code></td><td>Insert CR2032 coin cell (<code>3.3V</code> VCC)</td></tr>
+<tr><td><strong>7</strong></td><td><strong>SCT-013 CT</strong> (via <code>3.5mm Jack</code>)</td><td><strong>1.65V Midpoint</strong> &rarr; <strong>ESP32-S3</strong> <code>GPIO4</code></td><td><code>R1/R2 = 10k&Omega;</code> (3.3V&ndash;GND), <code>C1 = 10&micro;F</code>; add <code>68&Omega;</code> burden if <code>100A/50mA</code></td></tr>
+<tr><td><strong>8</strong></td><td><strong>ESP32-S3</strong> <code>GPIO10 / GPIO11</code></td><td><strong>2-Ch Relay</strong> <code>IN1 / IN2</code></td><td>IN1 = Start Pulse (2s); IN2 = Stop Break (NC)</td></tr>
 </tbody></table></div>
 
-<h3 id="contactors">Box 2B &mdash; 8-Way DIN DB Contactor Box (Wire Second)</h3>
-<figure class="diagram-card" data-reveal><img src="assets/images/basement-hv-panel-wired.jpg" alt="8-Way PVC DIN DB box with 2x 25A contactors, 1A fuse, 2x 3-way selector switches, and CT ring" style="width:100%;height:auto;border-radius:8px;" loading="lazy"><figcaption><b>Box 2B Visual Layout (8-Way PVC DIN DB Box).</b> Red = 230V Live | Black = 230V Neutral | Yellow = Switched Coil Pilot from Box 2A (<code>A1/A2</code> are non-polarized 230V AC coil terminals) | Only Borewell <code>T1</code> passes through the CT ring.</figcaption></figure>
-<div class="box info"><span class="label">Existing Manual Panel Retrofit</span><p>When adding this controller to an existing manually operated starter panel (1-pump Borewell setup), mount <strong>Box 2A</strong> beside the starter box and place <strong>Contactor 1 (25A) + 3-Way Selector (MAN/OFF/AUTO)</strong> inline with the starter supply (or drive the existing starter contactor coil via Relay 1). Pass Pump 1 Live (<code>T1</code>) through the <code>PZEM-004T</code> 100A CT ring so both manual and auto runs are monitored.</p></div>
+<h3 id="contactors">Box 2B &mdash; Manual Starter Panel Retrofit &amp; Contactor Wiring</h3>
+<figure class="diagram-card" data-reveal><img src="assets/images/basement-hv-panel-wired.jpg" alt="8-Way PVC DIN DB box with 2x 25A contactors, 1A fuse, 2x 3-way selector switches, and CT ring" style="width:100%;height:auto;border-radius:8px;" loading="lazy"><figcaption><b>Manual Panel Retrofit vs. Fresh 25A Contactor Box.</b> For existing starter boxes with Start/Stop pushbuttons, Relay 1/2 wire directly across the Start/Stop pilot buttons; for bare starters without a contactor, use the 25A contactor + 3-way selector layout above.</figcaption></figure>
+<div class="box info"><span class="label">Existing Capacitor-Start Manual Panel Retrofit (Recommended)</span><p>On an existing single-phase borewell starter box (Green Start <em>&ldquo;Don&rsquo;t Press &gt;5 Sec&rdquo;</em> + Red NC Stop): <strong>(A)</strong> Wire <strong>Relay 1 (NO + COM)</strong> in parallel across the Green Start button (firmware pulses 2.0&nbsp;s only); <strong>(B)</strong> Wire <strong>Relay 2 (NC + COM)</strong> in series with one leg of the Red NC Stop button (manual buttons keep working even if ESP32 is unplugged); <strong>(C)</strong> Clamp <code>SCT-013</code> around the single Live wire (<code>L</code>) leaving the C20 MCB/starter.</p></div>
 <div class="scroll"><table><thead><tr><th>#</th><th>From</th><th>To</th><th>Notes</th></tr></thead><tbody>
-<tr><td><strong>9</strong></td><td><strong>230V MCB</strong> <code>L</code> (via <code>1A Fuse</code>) &amp; <code>N</code></td><td><strong>Hi-Link</strong> <code>AC L / AC N</code> + <strong>PZEM-004T</strong> <code>L / N</code></td><td>Powers 5V electronics &amp; PZEM voltage sense</td></tr>
-<tr><td><strong>10</strong></td><td><strong>230V MCB</strong> <code>L</code></td><td><strong>Relay 1 &amp; 2</strong> <code>COM</code> + <strong>Selector 1 &amp; 2</strong> <code>MAN</code></td><td>Manual bypass feed</td></tr>
-<tr><td><strong>11</strong></td><td><strong>Relay 1</strong> <code>NO</code> / <strong>Relay 2</strong> <code>NO</code></td><td><strong>Selector 1</strong> <code>AUTO</code> / <strong>Selector 2</strong> <code>AUTO</code></td><td>Auto control feed</td></tr>
-<tr><td><strong>12</strong></td><td><strong>Selector 1 &amp; 2</strong> <code>Common Out</code></td><td><strong>Contactor 1 &amp; 2</strong> Coil <code>A1</code></td><td>Coil <code>A2</code> &rarr; <code>230V Neutral</code></td></tr>
-<tr><td><strong>13</strong></td><td><strong>230V MCB</strong> <code>L / N</code></td><td><strong>Contactor 1 &amp; 2</strong> <code>L1 / L2</code></td><td>Main power input</td></tr>
-<tr><td><strong>14</strong></td><td><strong>Contactor 1</strong> <code>T1 / T2</code></td><td><strong>Borewell Starter Box</strong></td><td>Pass <strong>only <code>T1</code> (Live)</strong> through <code>PZEM-004T</code> 100A CT ring</td></tr>
-<tr><td><strong>15</strong></td><td><strong>Contactor 2</strong> <code>T1 / T2</code></td><td><strong>Sump&rarr;OHT Starter Box</strong></td><td>Keep existing starter capacitors untouched</td></tr>
+<tr><td><strong>9</strong></td><td><strong>230V MCB</strong> <code>L</code> (via <code>1A Fuse</code>) &amp; <code>N</code></td><td><strong>HLK-5M05</strong> <code>AC L / AC N</code></td><td>Powers 5V electronics inside Box 2A</td></tr>
+<tr><td><strong>10</strong></td><td><strong>Green Start Button</strong> (both legs)</td><td><strong>Relay 1</strong> <code>COM / NO</code></td><td>Parallel tap; pulsed 2.0&nbsp;s max (keeps start cap safe)</td></tr>
+<tr><td><strong>11</strong></td><td><strong>Red Stop Button</strong> (series break)</td><td><strong>Relay 2</strong> <code>COM / NC</code></td><td>Opens NC hold loop for 1.5&nbsp;s on &lt;10&nbsp;A or Sump Full</td></tr>
+<tr><td><strong>12</strong></td><td><strong>Panel Output Live (<code>L</code> only)</strong></td><td><strong>SCT-013 Clamp</strong> &rarr; <code>3.5mm Jack</code></td><td>Single wire ONLY inside starter/MCB (never L+N together)</td></tr>
+<tr><td><strong>13</strong></td><td><em>Optional 2-Pump DIN DB:</em> <strong>230V MCB</strong> <code>L / N</code></td><td><strong>25A Contactors</strong> <code>L1 / L2</code> + <strong>Selector</strong></td><td>Use 25A contactors + 3-way selectors if starter lacks latching contactor</td></tr>
 </tbody></table></div>
 
 <div class="facts">
-  <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/esp32-devkit.jpg" alt="ESP32 DevKit V1" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">ESP32 DevKit V1</div></figure>
+  <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/esp32-devkit.jpg" alt="ESP32-S3 DevKit" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">ESP32-S3 DevKit</div></figure>
   <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/ds3231-rtc.jpg" alt="DS3231 RTC" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">DS3231 RTC</div></figure>
   <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/relay-module.jpg" alt="2-Ch 5V Relay" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">5V Relay</div></figure>
   <figure class="fact" data-reveal style="padding:8px;"><img src="assets/images/rotary-selector.jpg" alt="3-Way Selector Switch" style="width:100%;height:105px;object-fit:cover;border-radius:6px;margin-bottom:6px;" loading="lazy"><div class="fact-k">3-Way Selector</div></figure>
 </div>
 
-<h2 id="pinmap">ESP32 Pin Reference</h2>
-<div class="scroll"><table><thead><tr><th>ESP32 Pin</th><th>Module &amp; Pin</th><th>Signal</th></tr></thead><tbody>
-<tr><td><code>GPIO26 / GPIO25</code></td><td><strong>HC-12 RX</strong> <code>TXD / RXD</code></td><td>Roof <code>OHT_Low</code> 433 MHz link</td></tr>
-<tr><td><code>GPIO27 / GPIO14</code></td><td><strong>PC817 Opto</strong> <code>V1 / V2</code></td><td><code>Sump_High</code> / <code>Sump_Low</code></td></tr>
-<tr><td><code>GPIO21 / GPIO22</code></td><td><strong>DS3231 RTC</strong> <code>SDA / SCL</code></td><td>User-defined schedule clock</td></tr>
-<tr><td><code>GPIO32 / GPIO33</code></td><td><strong>PZEM-004T v3</strong> <code>TX / RX</code></td><td>100A RMS Amps (&lt;10 A cut) + Volts/Watts monitoring</td></tr>
-<tr><td><code>GPIO16 / GPIO17</code></td><td><strong>2-Ch Relay</strong> <code>IN1 / IN2</code></td><td>Pump 1 / Pump 2 coil trigger</td></tr>
-<tr><td><code>GPIO18, 19, 23</code></td><td><strong>Panel LEDs</strong></td><td>Bore Run, Bore Dry, OHT Run</td></tr>
+<h2 id="pinmap">ESP32-S3 Safe Pin Reference (Avoids GPIO26&ndash;37 Flash/PSRAM)</h2>
+<div class="scroll"><table><thead><tr><th>ESP32-S3 Pin</th><th>Module &amp; Pin</th><th>Signal</th></tr></thead><tbody>
+<tr><td><code>GPIO4</code> (ADC1)</td><td><strong>SCT-013 + 1.65V Midpoint</strong></td><td>Borewell RMS Amps (&lt;10 A dry-run cut)</td></tr>
+<tr><td><code>GPIO8 / GPIO9</code></td><td><strong>DS3231 RTC</strong> <code>SDA / SCL</code></td><td>User-defined schedule clock</td></tr>
+<tr><td><code>GPIO10 / GPIO11</code></td><td><strong>2-Ch Relay</strong> <code>IN1 / IN2</code></td><td>Start Pulse (2.0&nbsp;s) / Stop Break (1.5&nbsp;s NC)</td></tr>
+<tr><td><code>GPIO12 / GPIO13</code></td><td><strong>PC817 Opto</strong> <code>V1 / V2</code></td><td><code>Sump_High</code> / <code>Sump_Low</code></td></tr>
+<tr><td><code>GPIO17 / GPIO18</code></td><td><strong>HC-12 RX</strong> <code>RXD / TXD</code> (Opt.)</td><td>Roof <code>OHT_Low</code> 433 MHz link</td></tr>
+<tr><td><code>GPIO14, 15, 16</code></td><td><strong>Panel LEDs</strong></td><td>Bore Run, Bore Dry, OHT Run</td></tr>
 </tbody></table></div>
 
 <nav class="pagenav"><a href="logic.html"><span class="dir">Previous Page</span>&larr; Control Logic &amp; Greedy Mode</a><a class="next" href="bom.html"><span class="dir">Next Page</span>Bill of Materials &rarr;</a></nav><footer class="page-footer"><div>&copy; 2026 Water Controller · Local-first</div><div>Hardware Architecture &amp; Safe Panel Wiring</div></footer></div></main></div><button class="theme-btn" id="theme-toggle" aria-label="Toggle colour theme"></button><script src="../assets/theme.js"></script><script src="../assets/motion.js"></script></body></html>

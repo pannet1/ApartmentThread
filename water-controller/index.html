@@ -15,7 +15,7 @@
     <div class="folder-tab" data-reveal>SAFE · Hardwired Cut</div>
     <div class="folder-front">
       <h1>Two pumps, one controller, zero dry-run burnouts</h1>
-      <p class="hero-sub">An economical, fool-proof automatic water controller built for typical Indian <strong>1+2 floor apartments</strong> (4&ndash;6 flats sharing one borewell, common ground sump, and roof overhead tank) and <strong>manual starter panel retrofits</strong>. Combines sealed magnetic float switches, hardwired overflow protection, a <strong>100A PZEM-004T v3 CT monitor</strong> (user-defined amp cutoff, e.g. &lt;10&nbsp;A), local Wi-Fi telemetry, and a <strong>user-defined retry schedule</strong> (e.g. 8 PM &ndash; 4 AM) on a single ESP32 + DS3231 panel.</p>
+      <p class="hero-sub">An economical, fool-proof automatic water controller built for typical Indian <strong>1+2 floor apartments</strong> (4&ndash;6 flats sharing one borewell, common ground sump, and roof overhead tank) and <strong>manual starter panel retrofits</strong>. Combines sealed magnetic float switches, hardwired overflow protection, a <strong>split-core SCT-013 CT sensor</strong> (3.5mm jack + 1.65V midpoint on <code>ESP32-S3</code>), local Wi-Fi telemetry, and a <strong>user-defined retry schedule</strong> on a single ESP32-S3 + DS3231 panel.</p>
       <div class="hero-actions">
         <a class="btn" href="logic.html">Explore Control Logic &rarr;</a>
         <a class="btn btn-quiet" href="bom.html">Full BOM · ~₹3,000</a>
@@ -33,7 +33,7 @@
 
 <h2 id="arch">Physical Hardware &amp; Individual Unit Wiring</h2>
 <p>Every physical hardware unit from the BOM and the exact wires connecting them. Click the diagram to open it full-screen.</p>
-<figure class="diagram-card" data-reveal><svg viewBox="0 0 980 580" role="img" aria-label="Individual hardware units wiring diagram: Roof Float, Roof MCU, HC-12 TX/RX, Sump Floats, PC817 Opto, ESP32, DS3231, Hi-Link 5V, 2-Ch Relay, 25A Contactors, Selector Switches, PZEM-004T 100A CT, and Motor Starters">
+<figure class="diagram-card" data-reveal><svg viewBox="0 0 980 580" role="img" aria-label="Individual hardware units wiring diagram: Roof Float, Roof MCU, HC-12 TX/RX, Sump Floats, PC817 Opto, ESP32-S3, DS3231, HLK-5M05 5V, 2-Ch Relay, 25A Contactors, Selector Switches, SCT-013 CT, and Motor Starters">
   <!-- ================= 1. ROOFTOP UNIT ================= -->
   <rect x="14" y="14" width="252" height="220" rx="10" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.2"/>
   <text x="140" y="34" class="t-fg" font-size="11" text-anchor="middle" font-weight="700">ROOFTOP OVERHEAD TANK</text>
@@ -105,9 +105,9 @@
   <text x="369" y="124" class="t-mut" font-size="7" text-anchor="middle">5V / GND</text>
   <line x1="342" y1="74" x2="342" y2="54" stroke="#f97316" stroke-width="2.2"/>
 
-  <!-- Unit 2: Hi-Link 5V SMPS -->
+  <!-- Unit 2: HLK-5M05 5V SMPS -->
   <rect x="318" y="162" width="102" height="62" rx="6" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.3"/>
-  <text x="369" y="185" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">HI-LINK 5V SMPS</text>
+  <text x="369" y="185" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">HLK-5M05 5V</text>
   <text x="369" y="200" class="t-mut" font-size="7.5" text-anchor="middle">230V AC &rarr; 5V DC</text>
   <text x="369" y="213" class="t-mut" font-size="7" text-anchor="middle">Powers MCU &amp; Relays</text>
 
@@ -121,15 +121,15 @@
 
   <!-- Unit 4: ESP32 DevKit -->
   <rect x="462" y="74" width="118" height="234" rx="6" fill="var(--bg-code)" stroke="var(--ink)" stroke-width="1.5"/>
-  <text x="521" y="96" class="t-fg" font-size="9.5" text-anchor="middle" font-weight="700">ESP32 DEVKIT</text>
-  <text x="472" y="120" fill="#f97316" font-size="7.5">GPIO26 &larr; HC-12</text>
-  <text x="472" y="148" class="t-mut" font-size="7.5">5V / GND &larr; SMPS</text>
-  <text x="472" y="178" class="t-fg" font-size="7.5">GPIO27 &larr; Opto CH1</text>
-  <text x="472" y="198" class="t-fg" font-size="7.5">GPIO14 &larr; Opto CH2</text>
-  <text x="472" y="226" class="t-fg" font-size="7.5">GPIO21/22 &harr; RTC</text>
-  <text x="472" y="252" fill="#38bdf8" font-size="7.5">GPIO32/33 &harr; PZEM</text>
-  <text x="472" y="278" class="t-fg" font-size="7.5">GPIO16 &rarr; Relay 1</text>
-  <text x="472" y="296" class="t-fg" font-size="7.5">GPIO17 &rarr; Relay 2</text>
+  <text x="521" y="96" class="t-fg" font-size="9.5" text-anchor="middle" font-weight="700">ESP32-S3</text>
+  <text x="472" y="120" fill="#f97316" font-size="7.5">GPIO18 &larr; HC-12</text>
+  <text x="472" y="148" class="t-mut" font-size="7.5">5V / GND &larr; HLK-5M05</text>
+  <text x="472" y="178" class="t-fg" font-size="7.5">GPIO12 &larr; Opto CH1</text>
+  <text x="472" y="198" class="t-fg" font-size="7.5">GPIO13 &larr; Opto CH2</text>
+  <text x="472" y="226" class="t-fg" font-size="7.5">GPIO8/9 &harr; RTC</text>
+  <text x="472" y="252" fill="#38bdf8" font-size="7.5">GPIO4 &larr; SCT-013</text>
+  <text x="472" y="278" class="t-fg" font-size="7.5">GPIO10 &rarr; Start (2s)</text>
+  <text x="472" y="296" class="t-fg" font-size="7.5">GPIO11 &rarr; Stop NC</text>
 
   <!-- Unit 5: DS3231 RTC -->
   <rect x="462" y="330" width="118" height="58" rx="6" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.3"/>
@@ -137,11 +137,11 @@
   <text x="521" y="367" class="t-mut" font-size="7.5" text-anchor="middle">I2C + CR2032</text>
   <text x="521" y="380" class="t-mut" font-size="7" text-anchor="middle">User-Defined Schedule</text>
 
-  <!-- Unit 6: PZEM-004T v3 100A CT Module -->
+  <!-- Unit 6: SCT-013 Split-Core CT + 1.65V Midpoint -->
   <rect x="462" y="408" width="118" height="68" rx="6" fill="var(--bg-code)" stroke="#38bdf8" stroke-width="1.4"/>
-  <text x="521" y="430" fill="#38bdf8" font-size="8.5" text-anchor="middle" font-weight="700">PZEM-004T v3</text>
-  <text x="521" y="445" class="t-mut" font-size="7.5" text-anchor="middle">100A CT · Amp Cut</text>
-  <text x="521" y="458" class="t-mut" font-size="7" text-anchor="middle">(Amps + Monitoring)</text>
+  <text x="521" y="430" fill="#38bdf8" font-size="8.5" text-anchor="middle" font-weight="700">SCT-013 + JACK</text>
+  <text x="521" y="445" class="t-mut" font-size="7.5" text-anchor="middle">1.65V Midpoint + Clamp</text>
+  <text x="521" y="458" class="t-mut" font-size="7" text-anchor="middle">(Single Live Wire Only)</text>
 
   <!-- Wires inside Panel (Left -> ESP32) -->
   <path d="M420 105 L462 117" stroke="#f97316" stroke-width="1.6" fill="none"/>
@@ -214,7 +214,7 @@
 
   <!-- Legend -->
   <text x="16" y="562" class="t-mut" font-size="8.5">Orange = 433 MHz Wireless | Green/Yellow = Isolated Sump Float Loops | Purple = 5V Relay Control | Red = 230V AC Motor Power | Blue = CT Sensor</text>
-</svg><figcaption><b>Individual hardware units &amp; physical connections.</b> Every BOM component is shown as its own module: Roof Float &rarr; Roof MCU &rarr; HC-12 TX &rarr; HC-12 RX &rarr; ESP32 (with DS3231, Hi-Link 5V, PC817 Opto, PZEM-004T v3 100A CT) &rarr; 2-Ch Relay &rarr; Selector Switches &rarr; 25A Contactors &rarr; Motor Starter Boxes.</figcaption></figure>
+</svg><figcaption><b>Individual hardware units &amp; physical connections.</b> Every BOM component is shown as its own module: Roof Float &rarr; Roof MCU &rarr; HC-12 TX &rarr; HC-12 RX &rarr; ESP32-S3 (with DS3231, HLK-5M05 5V, PC817 Opto, SCT-013 CT + 3.5mm jack + 1.65V midpoint) &rarr; 2-Ch Relay &rarr; Starter Start/Stop or Contactors.</figcaption></figure>
 
 <h2 id="subsystems">The five subsystems</h2>
 <p>Every part is off-the-shelf, modular, and field-replaceable with zero cloud dependency.</p>
@@ -240,9 +240,9 @@
   </a>
   <a class="index-row" href="hardware.html#roof-unit">
     <span class="idx-id">SNS</span>
-    <span class="idx-name">Floats, HC-12 RF &amp; PZEM-004T v3</span>
-    <span class="idx-what">Roof OHT_Low float over 433 MHz HC-12, sump floats via PC817 optocoupler, and 100A PZEM-004T v3 digital RMS amp/volt monitoring.</span>
-    <span class="idx-cost">~₹1,380<small>100A CT + RF</small></span>
+    <span class="idx-name">Floats, HC-12 RF &amp; SCT-013 Split-Core CT</span>
+    <span class="idx-what">Clip-on SCT-013 CT via 3.5mm jack &amp; 1.65V midpoint divider on ESP32-S3 GPIO4, plus optional PC817 sump floats and 433 MHz roof link.</span>
+    <span class="idx-cost">~₹1,400<small>Split-Core CT</small></span>
   </a>
   <a class="index-row" href="hardware.html#contactors">
     <span class="idx-id">PWR</span>

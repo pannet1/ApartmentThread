@@ -10,14 +10,14 @@
 <p class="lede">Two independent state machines running on one ESP32 + DS3231 RTC. Pump 1 harvests groundwater safely during off-peak recovery hours; Pump 2 keeps the roof tank full whenever the sump has water.</p>
 
 <h2 id="pump1">Pump 1: Borewell &rarr; Sump (Greedy Mode &amp; Manual Panel Retrofit)</h2>
-<p>Because borewell yield is intermittent, Pump 1 cannot simply run continuously&mdash;it would burn out during dry spells. Whether building a fresh dual-pump box or retrofitting onto an <strong>existing manually operated starter panel</strong>, it uses a <strong>45-second priming check</strong> measured by a 100A <code>PZEM-004T v3</code> current/power sensor on the motor live wire.</p>
+<p>Because borewell yield is intermittent, Pump 1 cannot simply run continuously&mdash;it would burn out during dry spells. Whether building a fresh dual-pump box or retrofitting onto an <strong>existing manually operated starter panel</strong>, it uses a <strong>45-second priming check</strong> measured by a split-core <code>SCT-013</code> CT sensor (via 3.5mm jack &amp; 1.65V midpoint divider) on the motor live wire.</p>
 
-<div class="box info"><span class="label">Why 100A PZEM-004T v3 (&lt;10 A Cutoff)</span><p>Heavy apartment borewell submersible motors (1.5&ndash;2+ HP) draw <strong>&ge; 10&ndash;15 A</strong> under water load and drop sharply when the borewell runs dry (or starts dry). A 5A <code>ZMCT103C</code> module saturates below 10 A, so this design uses a <strong>100A PZEM-004T v3</strong> CT sensor: it measures exact RMS Amps over UART (<code>0.01 A</code> resolution), disconnects the motor if current stays <strong>&lt; 10.0 A</strong>, and feeds live Amps/Volts/Watts to local monitoring.</p></div>
+<div class="box info"><span class="label">Why Split-Core SCT-013 (&lt;10 A Cutoff)</span><p>Heavy apartment borewell submersible motors (1.5&ndash;2+ HP) draw <strong>&ge; 10&ndash;15 A</strong> under water load and drop sharply when the borewell runs dry (or starts dry). A split-core <code>SCT-013-030</code> (30A/1V) or <code>SCT-013-000</code> (100A/50mA with <code>68&Omega;</code> burden) clips directly around the single Live conductor inside the manual starter box without cutting motor wires, feeding <code>ESP32-S3 GPIO4</code> for dry-run cutoff and live amp monitoring.</p></div>
 
 <h3>State Transitions (Pump 1)</h3>
 <ol data-reveal>
   <li><strong>IDLE:</strong> Sump is full (<code>Sump_High</code> open) OR outside the user-defined active schedule window (e.g., <strong>20:00 &ndash; 04:00</strong>).</li>
-  <li><strong>PRIMING_CHECK (45 seconds):</strong> Contactor 1 closes. Firmware ignores the first 5 seconds (starting inrush surge), then samples RMS current from <code>PZEM-004T v3</code> for 40 seconds.
+  <li><strong>PRIMING_CHECK (45 seconds):</strong> Starts motor (via <strong>2.0&nbsp;s Start-Relay pulse</strong> across manual Green button, or Contactor 1). Firmware ignores the first 5 seconds (starting inrush surge), then samples RMS current from <code>SCT-013</code> for 40 seconds.
     <ul>
       <li><strong>If Current &ge; Cutoff Threshold (e.g. 10.0 A):</strong> Water is pumping &rarr; transition to <strong>PUMPING</strong>.</li>
       <li><strong>If Current &lt; Cutoff Threshold (e.g. 10.0 A):</strong> Borewell is dry / underloaded &rarr; disconnect Contactor 1 immediately &rarr; transition to <strong>COOLDOWN</strong>.</li>
@@ -52,7 +52,7 @@
 <div class="scroll"><table><thead><tr><th>ID</th><th>Scenario</th><th>Expected Outcome</th></tr></thead><tbody>
 <tr><td><strong>W-01</strong></td><td>OHT drops below 30% while sump has water</td><td>Pump 2 turns ON and stays ON past 30% until OHT reaches 90%.</td></tr>
 <tr><td><strong>W-02</strong></td><td>Sump empties while Pump 2 is running</td><td>Pump 2 cuts OFF within &lt;1 s; Dry LED lights up; resumes only after sump refills.</td></tr>
-<tr><td><strong>W-03</strong></td><td>Borewell runs dry during Pump 1 run</td><td>PZEM-004T detects <code>&lt; 10.0 A</code> for 10 s &rarr; Pump 1 cuts OFF and enters 1-hr cooldown.</td></tr>
+<tr><td><strong>W-03</strong></td><td>Borewell runs dry during Pump 1 run</td><td><code>SCT-013</code> detects <code>&lt; 10.0 A</code> for 10 s &rarr; Stop relay pulses open 1.5 s &rarr; enters cooldown.</td></tr>
 <tr><td><strong>W-04</strong></td><td>Clock is 01:00 AM, Sump &lt; 90%, cooldown expires</td><td>Pump 1 runs 45 s priming check; if <code>&ge; 10.0 A</code>, fills sump to 90%; else sleeps 1 hr.</td></tr>
 <tr><td><strong>W-05</strong></td><td>Clock is 10:00 AM (outside 8 PM &ndash; 4 AM)</td><td>Greedy retry stays paused; does not cycle motor every hour during daytime.</td></tr>
 <tr><td><strong>W-06</strong></td><td>Mains power cut for 4 hours</td><td>DS3231 CR2032 keeps exact time; controller resumes schedule automatically on power return.</td></tr>

@@ -7,31 +7,29 @@
 <main class="main"><div class="doc wide">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Wiki</a> &rsaquo; <span>Hardware &amp; Build</span> &rsaquo; <span>Firmware &amp; Commissioning</span></nav>
 <h1>Firmware &amp; Commissioning</h1>
-<p class="lede">Offline-first ESP32 Arduino firmware with DS3231 RTC scheduling, runtime user-configurable schedule window, retry interval, and dry-run amp cutoff (persisted in NVS via <code>/api/config</code>; defaults to 20:00&ndash;04:00, 60&nbsp;min, 10&nbsp;A), local HTTP JSON monitoring, and hardware watchdog protection.</p>
+<p class="lede">Offline-first <strong>ESP32-S3</strong> Arduino firmware with DS3231 RTC scheduling, <code>SCT-013</code> split-core CT RMS current sensing (via 1.65V midpoint &amp; 3.5mm jack), 2-relay Start-Pulse / Stop-Break control for capacitor-start manual panels, runtime NVS <code>/api/config</code> schedule/cutoff, and <code>/api/status</code> monitoring.</p>
 
-<h2 id="firmware">ESP32 Dual-Pump &amp; Monitoring Sketch</h2>
-<p>Requires <code>RTClib</code> (Adafruit) for DS3231 and <code>PZEM004Tv30</code> (mandulaj) for the 100A CT sensor. Schedule window, retry interval, and amp cutoff are persisted in ESP32 NVS flash and editable anytime via <code>GET/POST /api/config?start=20&amp;end=4&amp;retry_min=60&amp;cutoff=10.0</code> without reflashing. If Wi-Fi is unavailable, the controller continues running 100% offline.</p>
+<h2 id="firmware">ESP32-S3 Borewell Controller Sketch</h2>
+<p>Requires <code>RTClib</code> (Adafruit) for DS3231. Uses safe ESP32-S3 GPIOs (avoiding <code>GPIO26&ndash;37</code> flash/Octal-PSRAM pins). Relay 1 pulses <strong>2.0 s max</strong> across the Green Start button so the start capacitor is never held on; Relay 2 opens the Red NC Stop loop for <strong>1.5 s</strong> on dry-run or Sump Full. Schedule window, retry interval, and amp cutoff are persisted in NVS via <code>/api/config?start=20&amp;end=4&amp;retry_min=60&amp;cutoff=10.0</code>.</p>
 
 <details class="code-fold" id="code-esp32" open>
   <summary>
-    <div class="fold-title"><span>water_controller.ino</span> <span class="badge badge-ok">Offline + HTTP Monitor</span></div>
+    <div class="fold-title"><span>water_controller.ino</span> <span class="badge badge-ok">ESP32-S3 + SCT-013</span></div>
     <button class="btn-copy-code" type="button">Copy Firmware</button>
   </summary>
   <div class="fold-body">
     <div class="fold-meta">
-      <span>Target: ESP32 DevKit</span>
-      <span>Libraries: Wire.h, WiFi.h, WebServer.h, Preferences.h, RTClib.h, PZEM004Tv30.h, esp_task_wdt.h</span>
+      <span>Target: ESP32-S3 DevKit (N16R8)</span>
+      <span>Libraries: Wire.h, WiFi.h, WebServer.h, Preferences.h, RTClib.h, esp_task_wdt.h</span>
     </div>
     <pre><code>#include &lt;Wire.h&gt;
 #include &lt;WiFi.h&gt;
 #include &lt;WebServer.h&gt;
 #include &lt;Preferences.h&gt;
 #include &lt;RTClib.h&gt;
-#include &lt;PZEM004Tv30.h&gt;
 #include &lt;esp_task_wdt.h&gt;
 
 RTC_DS3231 rtc;
-PZEM004Tv30 pzem(Serial2, 32, 33); // RX=GPIO32, TX=GPIO33
 WebServer server(80);
 Preferences prefs;
 
@@ -39,14 +37,20 @@ Preferences prefs;
 const char* WIFI_SSID = "YOUR_APARTMENT_WIFI";
 const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";
 
-// --- Pin Definitions ---
-const int PIN_OHT_HIGH   = 35; // Optional NC float (input-only): HIGH when full
-const int PIN_OHT_LOW    = 36; // Optional NO float (input-only): LOW when below 30%
-const int PIN_SUMP_HIGH  = 27; // NC float via PC817: HIGH when sump 90% full
-const int PIN_SUMP_LOW   = 14; // NO float via PC817: LOW when sump has water
-const int PIN_RELAY_BORE = 16; // Active HIGH to Contactor 1
-const int PIN_RELAY_OHT  = 17; // Active HIGH to Contactor 2
-const int PIN_LED_DRY    = 18; // Borewell in cooldown
+// --- Safe ESP32-S3 Pin Definitions (avoids GPIO26-37 flash/Octal-PSRAM) ---
+const int PIN_CT_ADC      = 4;  // ADC1_CH3: SCT-013 via 3.5mm jack + 1.65V midpoint
+const int PIN_I2C_SDA     = 8;  // DS3231 SDA
+const int PIN_I2C_SCL     = 9;  // DS3231 SCL
+const int PIN_RELAY_START = 10; // CH1 (NO/COM across Start button): 2s pulse ONLY
+const int PIN_RELAY_STOP  = 11; // CH2 (NC/COM in series w/ Stop): 1.5s pulse to trip
+const int PIN_SUMP_HIGH   = 12; // Optional NC float via PC817: HIGH when sump 90% full
+const int PIN_LED_DRY     = 14; // Cooldown / dry-run indicator LED
+const bool RELAY_ACTIVE_LOW = false; // Set true if your 2-ch relay board is active-LOW
+
+// --- SCT-013 Calibration ---
+// For SCT-013-030 (30A/1V internal burden): CT_AMPS_PER_VOLT = 30.0f
+// For SCT-013-000 (100A/50mA) + 68 ohm burden: (100.0 / 0.05) / 68.0 = 29.41f
+const float CT_AMPS_PER_VOLT = 30.0f;
 
 // --- User-Defined Config (loaded from NVS; defaults are example values only) ---
 int   schedStartHr   = 20;    // Example default: 20 (8 PM)
@@ -54,6 +58,8 @@ int   schedEndHr     = 4;     // Example default: 4 (4 AM)
 int   retryMinutes   = 60;    // Example default: 60 min
 float dryCutoffAmps  = 10.0f; // Example default: disconnect if &lt; 10.0 A
 
+const unsigned long START_PULSE_MS = 2000UL;  // STRICTLY &lt; 5s per starter cap sticker
+const unsigned long STOP_PULSE_MS  = 1500UL;  // Momentary NC break to release contactor
 const unsigned long PRIME_MS       = 45000UL; // 45s priming check
 const unsigned long INRUSH_SKIP_MS = 5000UL;  // Ignore first 5s motor start surge
 const unsigned long DRY_DEBOUNCE   = 10000UL; // 10s below cutoff confirms dry bore
@@ -64,15 +70,50 @@ const char* STATE_NAMES[] = {"IDLE", "PRIMING", "PUMPING", "COOLDOWN"};
 
 unsigned long stateStartMs = 0;
 unsigned long dryDetectMs  = 0;
-unsigned long lastPzemMs   = 0;
-bool ohtPumpLatched = false;
-float lastAmps = 0.0f, lastVolts = 0.0f, lastWatts = 0.0f;
+unsigned long lastCtMs     = 0;
+float lastAmps = 0.0f;
 String lastTrip = "none";
 
+void setRelay(int pin, bool on) {
+  digitalWrite(pin, (on ^ RELAY_ACTIVE_LOW) ? HIGH : LOW);
+}
+
+void pulseStartButton() {
+  setRelay(PIN_RELAY_START, true);
+  delay(START_PULSE_MS); // 2.0s pulse (&lt;5s start-cap safety)
+  setRelay(PIN_RELAY_START, false);
+}
+
+void pulseStopLoop() {
+  setRelay(PIN_RELAY_STOP, true); // Opens NC Stop path
+  delay(STOP_PULSE_MS);
+  setRelay(PIN_RELAY_STOP, false);
+}
+
 bool inScheduleWindow(int hr) {
-  if (schedStartHr == schedEndHr) return true; // 24h enabled
+  if (schedStartHr == schedEndHr) return true;
   if (schedStartHr &lt; schedEndHr) return (hr &gt;= schedStartHr &amp;&amp; hr &lt; schedEndHr);
-  return (hr &gt;= schedStartHr || hr &lt; schedEndHr); // Overnight wrap
+  return (hr &gt;= schedStartHr || hr &lt; schedEndHr);
+}
+
+float readCtAmps() {
+  const int samples = 400; // ~20ms = 1 full 50Hz AC cycle
+  int raw[samples];
+  long sum = 0;
+  for (int i = 0; i &lt; samples; i++) {
+    raw[i] = analogRead(PIN_CT_ADC);
+    sum += raw[i];
+    delayMicroseconds(50);
+  }
+  float mean = (float)sum / samples;
+  double sumSq = 0;
+  for (int i = 0; i &lt; samples; i++) {
+    float v = ((float)raw[i] - mean) * (3.3f / 4095.0f);
+    sumSq += (double)v * v;
+  }
+  float vRms = sqrt(sumSq / samples);
+  float amps = vRms * CT_AMPS_PER_VOLT;
+  return (amps &lt; 0.3f) ? 0.0f : amps; // Suppress ADC noise floor
 }
 
 void loadConfig() {
@@ -102,17 +143,6 @@ void handleConfig() {
   server.send(200, "application/json", res);
 }
 
-void pollPzem(unsigned long nowMs) {
-  if (nowMs - lastPzemMs &lt; 500) return;
-  lastPzemMs = nowMs;
-  float a = pzem.current();
-  float v = pzem.voltage();
-  float w = pzem.power();
-  lastAmps  = isnan(a) ? 0.0f : a;
-  lastVolts = isnan(v) ? 0.0f : v;
-  lastWatts = isnan(w) ? 0.0f : w;
-}
-
 void handleStatusJson() {
   DateTime now = rtc.now();
   unsigned long cooldownMs = (unsigned long)retryMinutes * 60000UL;
@@ -126,10 +156,7 @@ void handleStatusJson() {
   json += "\"window\":\"" + String(schedStartHr) + "-" + String(schedEndHr) + "\",";
   json += "\"in_window\":" + String(inScheduleWindow(now.hour()) ? "true" : "false") + ",";
   json += "\"state\":\"" + String(STATE_NAMES[boreState]) + "\",";
-  json += "\"bore_relay\":" + String(digitalRead(PIN_RELAY_BORE) == HIGH ? "true" : "false") + ",";
   json += "\"amps\":" + String(lastAmps, 2) + ",";
-  json += "\"volts\":" + String(lastVolts, 1) + ",";
-  json += "\"watts\":" + String(lastWatts, 1) + ",";
   json += "\"cutoff_amps\":" + String(dryCutoffAmps, 1) + ",";
   json += "\"retry_min\":" + String(retryMinutes) + ",";
   json += "\"next_retry_s\":" + String(retryLeft) + ",";
@@ -139,27 +166,24 @@ void handleStatusJson() {
 
 void setup() {
   Serial.begin(115200);
-  Wire.begin(21, 22);
+  analogReadResolution(12);
+  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   rtc.begin();
   loadConfig();
 
-  pinMode(PIN_OHT_HIGH,  INPUT);
-  pinMode(PIN_OHT_LOW,   INPUT);
   pinMode(PIN_SUMP_HIGH, INPUT_PULLUP);
-  pinMode(PIN_SUMP_LOW,  INPUT_PULLUP);
-  pinMode(PIN_RELAY_BORE, OUTPUT);
-  pinMode(PIN_RELAY_OHT,  OUTPUT);
-  pinMode(PIN_LED_DRY,    OUTPUT);
-
-  digitalWrite(PIN_RELAY_BORE, LOW);
-  digitalWrite(PIN_RELAY_OHT,  LOW);
+  pinMode(PIN_RELAY_START, OUTPUT);
+  pinMode(PIN_RELAY_STOP,  OUTPUT);
+  pinMode(PIN_LED_DRY,     OUTPUT);
+  setRelay(PIN_RELAY_START, false);
+  setRelay(PIN_RELAY_STOP,  false);
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS); // Non-blocking: works offline if AP unreachable
   server.on("/api/status", handleStatusJson);
   server.on("/api/config", handleConfig);
   server.on("/", []() {
-    server.send(200, "text/plain", "Pump Controller Online — /api/status & /api/config");
+    server.send(200, "text/plain", "Borewell Controller Online — /api/status & /api/config");
   });
   server.begin();
 
@@ -173,39 +197,30 @@ void loop() {
   unsigned long nowMs = millis();
   unsigned long cooldownMs = (unsigned long)retryMinutes * 60000UL;
   DateTime now = rtc.now();
-  pollPzem(nowMs);
 
-  bool ohtFull  = (digitalRead(PIN_OHT_HIGH)  == HIGH);
-  bool ohtLow   = (digitalRead(PIN_OHT_LOW)   == LOW);
-  bool sumpFull = (digitalRead(PIN_SUMP_HIGH) == HIGH);
-  bool sumpWet  = (digitalRead(PIN_SUMP_LOW)  == LOW);
-
-  // --- Pump 2: Sump -&gt; OHT (Optional Hysteresis) ---
-  if (!sumpWet || ohtFull) {
-    ohtPumpLatched = false;
-  } else if (ohtLow &amp;&amp; sumpWet) {
-    ohtPumpLatched = true;
+  if (nowMs - lastCtMs &gt;= 500) {
+    lastCtMs = nowMs;
+    lastAmps = readCtAmps();
   }
-  digitalWrite(PIN_RELAY_OHT, ohtPumpLatched ? HIGH : LOW);
+  bool sumpFull = (digitalRead(PIN_SUMP_HIGH) == HIGH);
 
-  // --- Pump 1: Borewell -&gt; Sump (User-Defined Schedule &amp; Amp Cutoff) ---
   switch (boreState) {
     case BORE_IDLE:
-      digitalWrite(PIN_RELAY_BORE, LOW);
       digitalWrite(PIN_LED_DRY, LOW);
       if (!sumpFull &amp;&amp; inScheduleWindow(now.hour())) {
+        pulseStartButton();
         boreState = BORE_PRIMING;
-        stateStartMs = nowMs;
+        stateStartMs = millis();
       }
       break;
 
     case BORE_PRIMING:
-      if (sumpFull) { boreState = BORE_IDLE; break; }
-      digitalWrite(PIN_RELAY_BORE, HIGH);
+      if (sumpFull) { pulseStopLoop(); boreState = BORE_IDLE; break; }
       if (nowMs - stateStartMs &gt;= PRIME_MS) {
+        pulseStopLoop();
         lastTrip = "prime_under_cutoff";
         boreState = BORE_COOLDOWN;
-        stateStartMs = nowMs;
+        stateStartMs = millis();
       } else if (nowMs - stateStartMs &gt; INRUSH_SKIP_MS) {
         if (lastAmps &gt;= dryCutoffAmps) {
           boreState = BORE_PUMPING;
@@ -215,14 +230,14 @@ void loop() {
       break;
 
     case BORE_PUMPING:
-      if (sumpFull) { boreState = BORE_IDLE; break; }
-      digitalWrite(PIN_RELAY_BORE, HIGH);
+      if (sumpFull) { pulseStopLoop(); boreState = BORE_IDLE; break; }
       if (lastAmps &lt; dryCutoffAmps) {
         if (dryDetectMs == 0) dryDetectMs = nowMs;
         if (nowMs - dryDetectMs &gt;= DRY_DEBOUNCE) {
+          pulseStopLoop();
           lastTrip = "dry_under_cutoff";
           boreState = BORE_COOLDOWN;
-          stateStartMs = nowMs;
+          stateStartMs = millis();
         }
       } else {
         dryDetectMs = 0;
@@ -230,13 +245,13 @@ void loop() {
       break;
 
     case BORE_COOLDOWN:
-      digitalWrite(PIN_RELAY_BORE, LOW);
       digitalWrite(PIN_LED_DRY, HIGH);
       if (sumpFull) { boreState = BORE_IDLE; break; }
       if (nowMs - stateStartMs &gt;= cooldownMs) {
         if (inScheduleWindow(now.hour())) {
+          pulseStartButton();
           boreState = BORE_PRIMING;
-          stateStartMs = nowMs;
+          stateStartMs = millis();
         } else {
           boreState = BORE_IDLE;
         }
