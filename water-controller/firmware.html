@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Firmware &amp; Commissioning &mdash; Water Controller</title><link rel="stylesheet" href="../assets/style.css"></head>
 <body><div id="reading-progress"></div><div class="wrap"><aside class="sidebar" data-ui><a href="index.html" class="brand"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div>Water Controller<small>1+2 Apt · Bore + Sump + OHT</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
-<div class="nav-group"><h4>Architecture</h4><a href="index.html"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">8PM–4AM</span></a></div>
+<div class="nav-group"><h4>Architecture</h4><a href="index.html"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">SCHEDULE</span></a></div>
 <div class="nav-group"><h4>Hardware &amp; Build</h4><a href="hardware.html"><span>Hardware &amp; Panel Wiring</span><span class="badge badge-ok">2-PUMP</span></a><a href="hardware.html#roof-unit"><span>&nbsp;&nbsp;&bull; Box 1: Roof Box</span></a><a href="hardware.html#basement-assembly"><span>&nbsp;&nbsp;&bull; Box 2A &amp; 2B: Basement</span></a><a href="bom.html"><span>Bill of Materials</span><span class="badge badge-ok">~₹3,000</span></a><a href="bom.html#rooftop-parts"><span>&nbsp;&nbsp;&bull; Rooftop Parts</span></a><a href="bom.html#basement-parts"><span>&nbsp;&nbsp;&bull; Basement 2-Box Parts</span></a><a href="firmware.html" aria-current="page"><span>Firmware &amp; Commissioning</span><span class="badge badge-warn">ESP32</span></a></div>
 </details><div class="sidebar-footer"><div><b>Local-first · Zero Cloud</b></div><div class="license-pill"><span>ESP32 + DS3231 + 25A Contactors</span></div></div></aside>
 <main class="main"><div class="doc wide">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Wiki</a> &rsaquo; <span>Hardware &amp; Build</span> &rsaquo; <span>Firmware &amp; Commissioning</span></nav>
 <h1>Firmware &amp; Commissioning</h1>
-<p class="lede">Offline-first ESP32 Arduino firmware with DS3231 RTC scheduling, 1-hour greedy borewell retries (20:00&ndash;04:00), 45-second PZEM-004T v3 dry-run detection (&lt;10 A disconnect), local HTTP JSON/web monitoring, and hardware watchdog protection.</p>
+<p class="lede">Offline-first ESP32 Arduino firmware with DS3231 RTC scheduling, runtime user-configurable schedule window, retry interval, and dry-run amp cutoff (persisted in NVS via <code>/api/config</code>; defaults to 20:00&ndash;04:00, 60&nbsp;min, 10&nbsp;A), local HTTP JSON monitoring, and hardware watchdog protection.</p>
 
 <h2 id="firmware">ESP32 Dual-Pump &amp; Monitoring Sketch</h2>
-<p>Requires <code>RTClib</code> (Adafruit) for DS3231 and <code>PZEM004Tv30</code> (mandulaj) for the 100A CT sensor. Set the RTC time once during bench flashing via <code>rtc.adjust(DateTime(F(__DATE__), F(__TIME__)))</code>, then re-flash with that line commented out. If Wi-Fi is unavailable, the pump controller continues running 100% offline.</p>
+<p>Requires <code>RTClib</code> (Adafruit) for DS3231 and <code>PZEM004Tv30</code> (mandulaj) for the 100A CT sensor. Schedule window, retry interval, and amp cutoff are persisted in ESP32 NVS flash and editable anytime via <code>GET/POST /api/config?start=20&amp;end=4&amp;retry_min=60&amp;cutoff=10.0</code> without reflashing. If Wi-Fi is unavailable, the controller continues running 100% offline.</p>
 
 <details class="code-fold" id="code-esp32" open>
   <summary>
@@ -20,11 +20,12 @@
   <div class="fold-body">
     <div class="fold-meta">
       <span>Target: ESP32 DevKit</span>
-      <span>Libraries: Wire.h, WiFi.h, WebServer.h, RTClib.h, PZEM004Tv30.h, esp_task_wdt.h</span>
+      <span>Libraries: Wire.h, WiFi.h, WebServer.h, Preferences.h, RTClib.h, PZEM004Tv30.h, esp_task_wdt.h</span>
     </div>
     <pre><code>#include &lt;Wire.h&gt;
 #include &lt;WiFi.h&gt;
 #include &lt;WebServer.h&gt;
+#include &lt;Preferences.h&gt;
 #include &lt;RTClib.h&gt;
 #include &lt;PZEM004Tv30.h&gt;
 #include &lt;esp_task_wdt.h&gt;
@@ -32,8 +33,9 @@
 RTC_DS3231 rtc;
 PZEM004Tv30 pzem(Serial2, 32, 33); // RX=GPIO32, TX=GPIO33
 WebServer server(80);
+Preferences prefs;
 
-// Optional local LAN credentials for monitoring (safe if offline)
+// Optional local LAN credentials for monitoring/config (safe if offline)
 const char* WIFI_SSID = "YOUR_APARTMENT_WIFI";
 const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";
 
@@ -44,20 +46,21 @@ const int PIN_SUMP_HIGH  = 27; // NC float via PC817: HIGH when sump 90% full
 const int PIN_SUMP_LOW   = 14; // NO float via PC817: LOW when sump has water
 const int PIN_RELAY_BORE = 16; // Active HIGH to Contactor 1
 const int PIN_RELAY_OHT  = 17; // Active HIGH to Contactor 2
-const int PIN_LED_DRY    = 18; // Borewell in 1-hr cooldown
+const int PIN_LED_DRY    = 18; // Borewell in cooldown
 
-// --- Tuning Constants ---
-const int   GREEDY_START_HR   = 20;     // 8:00 PM (20:00)
-const int   GREEDY_END_HR     = 4;      // 4:00 AM (04:00)
-const float DRY_CUTOFF_AMPS   = 10.0f;  // Disconnect motor if current &lt; 10.0 A
-const unsigned long PRIME_MS       = 45000UL;   // 45s priming check
-const unsigned long INRUSH_SKIP_MS = 5000UL;    // Ignore first 5s motor start surge
-const unsigned long COOLDOWN_MS    = 3600000UL; // Retry every 1 hour
-const unsigned long DRY_DEBOUNCE   = 10000UL;   // 10s &lt;10A confirms dry bore
+// --- User-Defined Config (loaded from NVS; defaults are example values only) ---
+int   schedStartHr   = 20;    // Example default: 20 (8 PM)
+int   schedEndHr     = 4;     // Example default: 4 (4 AM)
+int   retryMinutes   = 60;    // Example default: 60 min
+float dryCutoffAmps  = 10.0f; // Example default: disconnect if &lt; 10.0 A
+
+const unsigned long PRIME_MS       = 45000UL; // 45s priming check
+const unsigned long INRUSH_SKIP_MS = 5000UL;  // Ignore first 5s motor start surge
+const unsigned long DRY_DEBOUNCE   = 10000UL; // 10s below cutoff confirms dry bore
 
 enum BoreState { BORE_IDLE, BORE_PRIMING, BORE_PUMPING, BORE_COOLDOWN };
 BoreState boreState = BORE_IDLE;
-const char* STATE_NAMES[] = {"IDLE", "PRIMING", "PUMPING", "COOLDOWN_1HR"};
+const char* STATE_NAMES[] = {"IDLE", "PRIMING", "PUMPING", "COOLDOWN"};
 
 unsigned long stateStartMs = 0;
 unsigned long dryDetectMs  = 0;
@@ -66,8 +69,37 @@ bool ohtPumpLatched = false;
 float lastAmps = 0.0f, lastVolts = 0.0f, lastWatts = 0.0f;
 String lastTrip = "none";
 
-bool inGreedyWindow(int hr) {
-  return (hr &gt;= GREEDY_START_HR || hr &lt; GREEDY_END_HR);
+bool inScheduleWindow(int hr) {
+  if (schedStartHr == schedEndHr) return true; // 24h enabled
+  if (schedStartHr &lt; schedEndHr) return (hr &gt;= schedStartHr &amp;&amp; hr &lt; schedEndHr);
+  return (hr &gt;= schedStartHr || hr &lt; schedEndHr); // Overnight wrap
+}
+
+void loadConfig() {
+  prefs.begin("pump", true);
+  schedStartHr  = prefs.getInt("start", 20);
+  schedEndHr    = prefs.getInt("end", 4);
+  retryMinutes  = prefs.getInt("retry", 60);
+  dryCutoffAmps = prefs.getFloat("cutoff", 10.0f);
+  prefs.end();
+}
+
+void handleConfig() {
+  if (server.hasArg("start"))     schedStartHr  = constrain(server.arg("start").toInt(), 0, 23);
+  if (server.hasArg("end"))       schedEndHr    = constrain(server.arg("end").toInt(), 0, 23);
+  if (server.hasArg("retry_min")) retryMinutes  = constrain(server.arg("retry_min").toInt(), 5, 720);
+  if (server.hasArg("cutoff"))    dryCutoffAmps = max(0.5f, server.arg("cutoff").toFloat());
+
+  prefs.begin("pump", false);
+  prefs.putInt("start", schedStartHr);
+  prefs.putInt("end", schedEndHr);
+  prefs.putInt("retry", retryMinutes);
+  prefs.putFloat("cutoff", dryCutoffAmps);
+  prefs.end();
+
+  String res = "{\"start\":" + String(schedStartHr) + ",\"end\":" + String(schedEndHr) +
+               ",\"retry_min\":" + String(retryMinutes) + ",\"cutoff_amps\":" + String(dryCutoffAmps, 1) + "}";
+  server.send(200, "application/json", res);
 }
 
 void pollPzem(unsigned long nowMs) {
@@ -83,20 +115,23 @@ void pollPzem(unsigned long nowMs) {
 
 void handleStatusJson() {
   DateTime now = rtc.now();
+  unsigned long cooldownMs = (unsigned long)retryMinutes * 60000UL;
   long retryLeft = 0;
   if (boreState == BORE_COOLDOWN) {
     unsigned long elapsed = millis() - stateStartMs;
-    retryLeft = (elapsed &lt; COOLDOWN_MS) ? (long)((COOLDOWN_MS - elapsed) / 1000UL) : 0;
+    retryLeft = (elapsed &lt; cooldownMs) ? (long)((cooldownMs - elapsed) / 1000UL) : 0;
   }
   String json = "{";
   json += "\"rtc\":\"" + String(now.hour()) + ":" + (now.minute() &lt; 10 ? "0" : "") + String(now.minute()) + "\",";
-  json += "\"in_window\":" + String(inGreedyWindow(now.hour()) ? "true" : "false") + ",";
+  json += "\"window\":\"" + String(schedStartHr) + "-" + String(schedEndHr) + "\",";
+  json += "\"in_window\":" + String(inScheduleWindow(now.hour()) ? "true" : "false") + ",";
   json += "\"state\":\"" + String(STATE_NAMES[boreState]) + "\",";
   json += "\"bore_relay\":" + String(digitalRead(PIN_RELAY_BORE) == HIGH ? "true" : "false") + ",";
   json += "\"amps\":" + String(lastAmps, 2) + ",";
   json += "\"volts\":" + String(lastVolts, 1) + ",";
   json += "\"watts\":" + String(lastWatts, 1) + ",";
-  json += "\"cutoff_amps\":" + String(DRY_CUTOFF_AMPS, 1) + ",";
+  json += "\"cutoff_amps\":" + String(dryCutoffAmps, 1) + ",";
+  json += "\"retry_min\":" + String(retryMinutes) + ",";
   json += "\"next_retry_s\":" + String(retryLeft) + ",";
   json += "\"last_trip\":\"" + lastTrip + "\"}";
   server.send(200, "application/json", json);
@@ -106,6 +141,7 @@ void setup() {
   Serial.begin(115200);
   Wire.begin(21, 22);
   rtc.begin();
+  loadConfig();
 
   pinMode(PIN_OHT_HIGH,  INPUT);
   pinMode(PIN_OHT_LOW,   INPUT);
@@ -121,8 +157,9 @@ void setup() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS); // Non-blocking: works offline if AP unreachable
   server.on("/api/status", handleStatusJson);
+  server.on("/api/config", handleConfig);
   server.on("/", []() {
-    server.send(200, "text/plain", "Pump Controller Online — fetch /api/status for live JSON");
+    server.send(200, "text/plain", "Pump Controller Online — /api/status & /api/config");
   });
   server.begin();
 
@@ -134,6 +171,7 @@ void loop() {
   esp_task_wdt_reset();
   server.handleClient();
   unsigned long nowMs = millis();
+  unsigned long cooldownMs = (unsigned long)retryMinutes * 60000UL;
   DateTime now = rtc.now();
   pollPzem(nowMs);
 
@@ -150,12 +188,12 @@ void loop() {
   }
   digitalWrite(PIN_RELAY_OHT, ohtPumpLatched ? HIGH : LOW);
 
-  // --- Pump 1: Borewell -&gt; Sump (Greedy Mode: 20:00-04:00, 1-hr retry, &lt;10A cut) ---
+  // --- Pump 1: Borewell -&gt; Sump (User-Defined Schedule &amp; Amp Cutoff) ---
   switch (boreState) {
     case BORE_IDLE:
       digitalWrite(PIN_RELAY_BORE, LOW);
       digitalWrite(PIN_LED_DRY, LOW);
-      if (!sumpFull &amp;&amp; inGreedyWindow(now.hour())) {
+      if (!sumpFull &amp;&amp; inScheduleWindow(now.hour())) {
         boreState = BORE_PRIMING;
         stateStartMs = nowMs;
       }
@@ -165,11 +203,11 @@ void loop() {
       if (sumpFull) { boreState = BORE_IDLE; break; }
       digitalWrite(PIN_RELAY_BORE, HIGH);
       if (nowMs - stateStartMs &gt;= PRIME_MS) {
-        lastTrip = "prime_under_10A";
+        lastTrip = "prime_under_cutoff";
         boreState = BORE_COOLDOWN;
         stateStartMs = nowMs;
       } else if (nowMs - stateStartMs &gt; INRUSH_SKIP_MS) {
-        if (lastAmps &gt;= DRY_CUTOFF_AMPS) {
+        if (lastAmps &gt;= dryCutoffAmps) {
           boreState = BORE_PUMPING;
           dryDetectMs = 0;
         }
@@ -179,10 +217,10 @@ void loop() {
     case BORE_PUMPING:
       if (sumpFull) { boreState = BORE_IDLE; break; }
       digitalWrite(PIN_RELAY_BORE, HIGH);
-      if (lastAmps &lt; DRY_CUTOFF_AMPS) {
+      if (lastAmps &lt; dryCutoffAmps) {
         if (dryDetectMs == 0) dryDetectMs = nowMs;
         if (nowMs - dryDetectMs &gt;= DRY_DEBOUNCE) {
-          lastTrip = "dry_under_10A";
+          lastTrip = "dry_under_cutoff";
           boreState = BORE_COOLDOWN;
           stateStartMs = nowMs;
         }
@@ -195,8 +233,8 @@ void loop() {
       digitalWrite(PIN_RELAY_BORE, LOW);
       digitalWrite(PIN_LED_DRY, HIGH);
       if (sumpFull) { boreState = BORE_IDLE; break; }
-      if (nowMs - stateStartMs &gt;= COOLDOWN_MS) {
-        if (inGreedyWindow(now.hour())) {
+      if (nowMs - stateStartMs &gt;= cooldownMs) {
+        if (inScheduleWindow(now.hour())) {
           boreState = BORE_PRIMING;
           stateStartMs = nowMs;
         } else {
@@ -212,7 +250,7 @@ void loop() {
 
 <h2 id="commissioning">On-Site Commissioning Checklist</h2>
 <div class="scroll"><table><thead><tr><th>Step</th><th>Action</th><th>Pass Condition</th></tr></thead><tbody>
-<tr><td class="num">1</td><td><strong>Verify 10 A Cutoff &amp; Monitoring:</strong> Run Pump 1 in Manual mode and query <code>/api/status</code> (or check Serial/PZEM LED).</td><td>Verify normal wet load reads <code>&ge; 10.0 A</code> and dry/off drops below <code>DRY_CUTOFF_AMPS</code>.</td></tr>
+<tr><td class="num">1</td><td><strong>Verify Cutoff &amp; Schedule Config:</strong> Run Pump 1 in Manual mode, read <code>/api/status</code>, and set threshold/schedule via <code>/api/config</code> if needed.</td><td>Normal wet load reads above <code>cutoff_amps</code> (e.g. <code>&ge; 10.0 A</code>) and dry/off drops below it.</td></tr>
 <tr><td class="num">2</td><td><strong>Verify Float Orientation:</strong> Lift <code>OHT_High</code> and <code>Sump_High</code> floats by hand while pumps are in Auto.</td><td>Contactor coils drop immediately in hardware even before firmware reacts.</td></tr>
 <tr><td class="num">3</td><td><strong>Verify Sump Dry-Run Interlock:</strong> Pull <code>Sump_Low</code> float down while Pump 2 is running.</td><td>Pump 2 stops within &lt;1 second.</td></tr>
 <tr><td class="num">4</td><td><strong>Test Manual Bypass:</strong> Flip selector switches to Manual.</td><td>Both motors run independently of ESP32 power.</td></tr>

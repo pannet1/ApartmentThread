@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hardware &amp; Wiring &mdash; Water Controller</title><link rel="stylesheet" href="../assets/style.css"></head>
 <body><div id="reading-progress"></div><div class="wrap"><aside class="sidebar" data-ui><a href="index.html" class="brand"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div>Water Controller<small>1+2 Apt · Bore + Sump + OHT</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
-<div class="nav-group"><h4>Architecture</h4><a href="index.html"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">8PM–4AM</span></a></div>
+<div class="nav-group"><h4>Architecture</h4><a href="index.html"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">SCHEDULE</span></a></div>
 <div class="nav-group"><h4>Hardware &amp; Build</h4><a href="hardware.html" aria-current="page"><span>Hardware &amp; Panel Wiring</span><span class="badge badge-ok">2-PUMP</span></a><a href="hardware.html#roof-unit"><span>&nbsp;&nbsp;&bull; Box 1: Roof Box</span></a><a href="hardware.html#basement-assembly"><span>&nbsp;&nbsp;&bull; Box 2A &amp; 2B: Basement</span></a><a href="bom.html"><span>Bill of Materials</span><span class="badge badge-ok">~₹3,000</span></a><a href="bom.html#rooftop-parts"><span>&nbsp;&nbsp;&bull; Rooftop Parts</span></a><a href="bom.html#basement-parts"><span>&nbsp;&nbsp;&bull; Basement 2-Box Parts</span></a><a href="firmware.html"><span>Firmware &amp; Commissioning</span><span class="badge badge-warn">ESP32</span></a></div>
 </details><div class="sidebar-footer"><div><b>Local-first · Zero Cloud</b></div><div class="license-pill"><span>ESP32 + DS3231 + 25A Contactors</span></div></div></aside>
 <main class="main"><div class="doc wide">
@@ -220,7 +220,7 @@
 <div class="scroll"><table><thead><tr><th>ESP32 Pin</th><th>Module &amp; Pin</th><th>Signal</th></tr></thead><tbody>
 <tr><td><code>GPIO26 / GPIO25</code></td><td><strong>HC-12 RX</strong> <code>TXD / RXD</code></td><td>Roof <code>OHT_Low</code> 433 MHz link</td></tr>
 <tr><td><code>GPIO27 / GPIO14</code></td><td><strong>PC817 Opto</strong> <code>V1 / V2</code></td><td><code>Sump_High</code> / <code>Sump_Low</code></td></tr>
-<tr><td><code>GPIO21 / GPIO22</code></td><td><strong>DS3231 RTC</strong> <code>SDA / SCL</code></td><td>8 PM &ndash; 4 AM clock</td></tr>
+<tr><td><code>GPIO21 / GPIO22</code></td><td><strong>DS3231 RTC</strong> <code>SDA / SCL</code></td><td>User-defined schedule clock</td></tr>
 <tr><td><code>GPIO32 / GPIO33</code></td><td><strong>PZEM-004T v3</strong> <code>TX / RX</code></td><td>100A RMS Amps (&lt;10 A cut) + Volts/Watts monitoring</td></tr>
 <tr><td><code>GPIO16 / GPIO17</code></td><td><strong>2-Ch Relay</strong> <code>IN1 / IN2</code></td><td>Pump 1 / Pump 2 coil trigger</td></tr>
 <tr><td><code>GPIO18, 19, 23</code></td><td><strong>Panel LEDs</strong></td><td>Bore Run, Bore Dry, OHT Run</td></tr>

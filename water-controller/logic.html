@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Control Logic &amp; Greedy Mode &mdash; Water Controller</title><link rel="stylesheet" href="../assets/style.css"></head>
 <body><div id="reading-progress"></div><div class="wrap"><aside class="sidebar" data-ui><a href="index.html" class="brand"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div>Water Controller<small>1+2 Apt · Bore + Sump + OHT</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
-<div class="nav-group"><h4>Architecture</h4><a href="index.html"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html" aria-current="page"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">8PM–4AM</span></a></div>
+<div class="nav-group"><h4>Architecture</h4><a href="index.html"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html" aria-current="page"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">SCHEDULE</span></a></div>
 <div class="nav-group"><h4>Hardware &amp; Build</h4><a href="hardware.html"><span>Hardware &amp; Panel Wiring</span><span class="badge badge-ok">2-PUMP</span></a><a href="hardware.html#roof-unit"><span>&nbsp;&nbsp;&bull; Box 1: Roof Box</span></a><a href="hardware.html#basement-assembly"><span>&nbsp;&nbsp;&bull; Box 2A &amp; 2B: Basement</span></a><a href="bom.html"><span>Bill of Materials</span><span class="badge badge-ok">~₹3,000</span></a><a href="bom.html#rooftop-parts"><span>&nbsp;&nbsp;&bull; Rooftop Parts</span></a><a href="bom.html#basement-parts"><span>&nbsp;&nbsp;&bull; Basement 2-Box Parts</span></a><a href="firmware.html"><span>Firmware &amp; Commissioning</span><span class="badge badge-warn">ESP32</span></a></div>
 </details><div class="sidebar-footer"><div><b>Local-first · Zero Cloud</b></div><div class="license-pill"><span>ESP32 + DS3231 + 25A Contactors</span></div></div></aside>
 <main class="main"><div class="doc wide">
@@ -16,23 +16,23 @@
 
 <h3>State Transitions (Pump 1)</h3>
 <ol data-reveal>
-  <li><strong>IDLE:</strong> Sump is full (<code>Sump_High</code> open) OR outside the <strong>20:00 &ndash; 04:00</strong> schedule window.</li>
+  <li><strong>IDLE:</strong> Sump is full (<code>Sump_High</code> open) OR outside the user-defined active schedule window (e.g., <strong>20:00 &ndash; 04:00</strong>).</li>
   <li><strong>PRIMING_CHECK (45 seconds):</strong> Contactor 1 closes. Firmware ignores the first 5 seconds (starting inrush surge), then samples RMS current from <code>PZEM-004T v3</code> for 40 seconds.
     <ul>
-      <li><strong>If Current &ge; 10.0 A:</strong> Water is pumping &rarr; transition to <strong>PUMPING</strong>.</li>
-      <li><strong>If Current &lt; 10.0 A:</strong> Borewell is dry / underloaded &rarr; disconnect Contactor 1 immediately &rarr; transition to <strong>COOLDOWN_1HR</strong>.</li>
+      <li><strong>If Current &ge; Cutoff Threshold (e.g. 10.0 A):</strong> Water is pumping &rarr; transition to <strong>PUMPING</strong>.</li>
+      <li><strong>If Current &lt; Cutoff Threshold (e.g. 10.0 A):</strong> Borewell is dry / underloaded &rarr; disconnect Contactor 1 immediately &rarr; transition to <strong>COOLDOWN</strong>.</li>
     </ul>
   </li>
-  <li><strong>PUMPING:</strong> Continues until <code>Sump_High</code> opens (90% full) <strong>OR</strong> RMS current drops below <strong>10.0 A</strong> for 10 consecutive seconds (borewell exhausted &rarr; disconnect motor &rarr; <strong>COOLDOWN_1HR</strong>).</li>
-  <li><strong>COOLDOWN_1HR (Greedy Mode):</strong> Waits <strong>60 minutes</strong> (retries once every hour). At the end of 60 minutes:
+  <li><strong>PUMPING:</strong> Continues until <code>Sump_High</code> opens (90% full) <strong>OR</strong> RMS current drops below the cutoff threshold for 10 consecutive seconds (borewell exhausted &rarr; disconnect motor &rarr; <strong>COOLDOWN</strong>).</li>
+  <li><strong>COOLDOWN (User-Defined Retry Interval, e.g. 60 min):</strong> Waits for the configured cooldown period. When it expires:
     <ul>
-      <li>If DS3231 clock is within <strong>20:00 &ndash; 04:00 (8 PM &ndash; 4 AM)</strong> AND <code>Sump_High</code> is not full &rarr; retry <strong>PRIMING_CHECK</strong>.</li>
-      <li>If outside <strong>20:00 &ndash; 04:00</strong> &rarr; stay in <strong>IDLE</strong> until 20:00 (or manual switch override), preventing wasted daytime dry-run cycles.</li>
+      <li>If DS3231 clock is within the configured schedule window (e.g., <strong>20:00 &ndash; 04:00</strong>) AND <code>Sump_High</code> is not full &rarr; retry <strong>PRIMING_CHECK</strong>.</li>
+      <li>If outside the configured window &rarr; stay in <strong>IDLE</strong> until the window opens (or manual switch override).</li>
     </ul>
   </li>
 </ol>
 
-<div class="box info"><span class="label">Monitoring &amp; Single-Pump Panel Retrofit</span><p>If retrofitting only an existing manual borewell panel (without Sump&rarr;OHT Pump 2), omit Box 1 and Contactor 2; keep the 3-way <code>AUTO / OFF / MAN</code> selector so manual operation works anytime. The ESP32 also serves a local Wi-Fi status page and <code>/api/status</code> JSON (live Amps, Volts, Watts, state, next 1-hr retry countdown, and last trip reason) for Home Assistant/browser monitoring while executing the DS3231 schedule 100% locally offline.</p></div>
+<div class="box info"><span class="label">Monitoring &amp; User-Defined Schedule</span><p>The schedule window, retry interval, and amp cutoff are <strong>runtime user-defined</strong> via <code>/api/config</code> (persisted in ESP32 NVS flash, so changing e.g. <code>20:00&ndash;04:00</code> or <code>10 A</code> requires no re-flashing). If retrofitting only an existing manual borewell panel, omit Box 1 and Contactor 2 while keeping the 3-way <code>AUTO / OFF / MAN</code> selector. Local monitoring runs on <code>/api/status</code> JSON (live Amps, Volts, Watts, state, retry countdown, last trip) while DS3231 scheduling works 100% offline.</p></div>
 
 <h2 id="pump2">Pump 2: Sump &rarr; Overhead Tank (1-Float + 20-Min Timer)</h2>
 <p>To keep roof hardware minimal, the OHT uses <strong>only one float switch (<code>OHT_Low</code>)</strong> wired to the 433 MHz rooftop transmitter. Instead of a second upper float, the basement ESP32 counts <strong>active Pump 2 running seconds</strong>:</p>
