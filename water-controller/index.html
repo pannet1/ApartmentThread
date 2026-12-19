@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Overview &mdash; Water Controller</title><link rel="stylesheet" href="../assets/style.css"></head>
 <body><div id="reading-progress"></div><div class="wrap"><aside class="sidebar" data-ui><a href="index.html" class="brand" aria-current="page"><div class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div>Water Controller<small>1+2 Apt · Bore + Sump + OHT</small></div></a><details class="nav-toggle" open><summary>Contents</summary>
-<div class="nav-group"><h4>Architecture</h4><a href="index.html" aria-current="page"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">11PM–4AM</span></a></div>
+<div class="nav-group"><h4>Architecture</h4><a href="index.html" aria-current="page"><span>Overview &amp; System Map</span></a><a href="flow.html"><span>Data &amp; Power Flow</span><span class="badge badge-ok">SEQUENCE</span></a><a href="logic.html"><span>Control Logic &amp; Greedy Mode</span><span class="badge badge-accent">8PM–4AM</span></a></div>
 <div class="nav-group"><h4>Hardware &amp; Build</h4><a href="hardware.html"><span>Hardware &amp; Panel Wiring</span><span class="badge badge-ok">2-PUMP</span></a><a href="hardware.html#roof-unit"><span>&nbsp;&nbsp;&bull; Box 1: Roof Box</span></a><a href="hardware.html#basement-assembly"><span>&nbsp;&nbsp;&bull; Box 2A &amp; 2B: Basement</span></a><a href="bom.html"><span>Bill of Materials</span><span class="badge badge-ok">~₹3,000</span></a><a href="bom.html#rooftop-parts"><span>&nbsp;&nbsp;&bull; Rooftop Parts</span></a><a href="bom.html#basement-parts"><span>&nbsp;&nbsp;&bull; Basement 2-Box Parts</span></a><a href="firmware.html"><span>Firmware &amp; Commissioning</span><span class="badge badge-warn">ESP32</span></a></div>
 </details><div class="sidebar-footer"><div><b>Local-first · Zero Cloud</b></div><div class="license-pill"><span>ESP32 + DS3231 + 25A Contactors</span></div></div></aside>
 <main class="main"><div class="doc wide">
@@ -15,7 +15,7 @@
     <div class="folder-tab" data-reveal>SAFE · Hardwired Cut</div>
     <div class="folder-front">
       <h1>Two pumps, one controller, zero dry-run burnouts</h1>
-      <p class="hero-sub">An economical, fool-proof automatic water controller built for typical Indian <strong>1+2 floor apartments</strong> (4&ndash;6 flats sharing one borewell, common ground sump, and roof overhead tank). Combines sealed magnetic float switches, hardwired overflow protection, a non-invasive CT dry-run sensor, and an <strong>11 PM &ndash; 4 AM greedy retry mode</strong> on a single ESP32 + DS3231 panel.</p>
+      <p class="hero-sub">An economical, fool-proof automatic water controller built for typical Indian <strong>1+2 floor apartments</strong> (4&ndash;6 flats sharing one borewell, common ground sump, and roof overhead tank) and <strong>manual starter panel retrofits</strong>. Combines sealed magnetic float switches, hardwired overflow protection, a <strong>100A PZEM-004T v3 CT monitor</strong> (&lt;10&nbsp;A dry-run cutoff), local Wi-Fi telemetry, and an <strong>8 PM &ndash; 4 AM greedy retry mode</strong> on a single ESP32 + DS3231 panel.</p>
       <div class="hero-actions">
         <a class="btn" href="logic.html">Explore Control Logic &rarr;</a>
         <a class="btn btn-quiet" href="bom.html">Full BOM · ~₹3,000</a>
@@ -28,12 +28,12 @@
   <div class="fact" data-reveal><div class="fact-k">Target Building</div><div class="fact-v">1+2 Floors</div><p class="fact-note">4&ndash;6 flats, ~12&ndash;15 m roof drop.</p></div>
   <div class="fact" data-reveal><div class="fact-k">Motors Controlled</div><div class="fact-v">2&times; Single-Phase</div><p class="fact-note">Borewell &rarr; Sump &amp; Sump &rarr; OHT.</p></div>
   <div class="fact" data-reveal><div class="fact-k">Complete Panel BOM</div><div class="fact-v">~₹3,000</div><p class="fact-note">Zero-cloud, 25A contactors included.</p></div>
-  <div class="fact" data-reveal><div class="fact-k">Greedy Retry Window</div><div class="fact-v">11 PM &ndash; 4 AM</div><p class="fact-note">1-hr borewell recovery checks.</p></div>
+  <div class="fact" data-reveal><div class="fact-k">Greedy Retry Window</div><div class="fact-v">8 PM &ndash; 4 AM</div><p class="fact-note">1-hr retries · &lt;10 A dry cut.</p></div>
 </div>
 
 <h2 id="arch">Physical Hardware &amp; Individual Unit Wiring</h2>
 <p>Every physical hardware unit from the BOM and the exact wires connecting them. Click the diagram to open it full-screen.</p>
-<figure class="diagram-card" data-reveal><svg viewBox="0 0 980 580" role="img" aria-label="Individual hardware units wiring diagram: Roof Float, Roof MCU, HC-12 TX/RX, Sump Floats, PC817 Opto, ESP32, DS3231, Hi-Link 5V, 2-Ch Relay, 25A Contactors, Selector Switches, ZMCT103C CT, and Motor Starters">
+<figure class="diagram-card" data-reveal><svg viewBox="0 0 980 580" role="img" aria-label="Individual hardware units wiring diagram: Roof Float, Roof MCU, HC-12 TX/RX, Sump Floats, PC817 Opto, ESP32, DS3231, Hi-Link 5V, 2-Ch Relay, 25A Contactors, Selector Switches, PZEM-004T 100A CT, and Motor Starters">
   <!-- ================= 1. ROOFTOP UNIT ================= -->
   <rect x="14" y="14" width="252" height="220" rx="10" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.2"/>
   <text x="140" y="34" class="t-fg" font-size="11" text-anchor="middle" font-weight="700">ROOFTOP OVERHEAD TANK</text>
@@ -127,7 +127,7 @@
   <text x="472" y="178" class="t-fg" font-size="7.5">GPIO27 &larr; Opto CH1</text>
   <text x="472" y="198" class="t-fg" font-size="7.5">GPIO14 &larr; Opto CH2</text>
   <text x="472" y="226" class="t-fg" font-size="7.5">GPIO21/22 &harr; RTC</text>
-  <text x="472" y="252" fill="#38bdf8" font-size="7.5">GPIO34 &larr; CT</text>
+  <text x="472" y="252" fill="#38bdf8" font-size="7.5">GPIO32/33 &harr; PZEM</text>
   <text x="472" y="278" class="t-fg" font-size="7.5">GPIO16 &rarr; Relay 1</text>
   <text x="472" y="296" class="t-fg" font-size="7.5">GPIO17 &rarr; Relay 2</text>
 
@@ -135,13 +135,13 @@
   <rect x="462" y="330" width="118" height="58" rx="6" fill="var(--bg-code)" stroke="var(--border-strong)" stroke-width="1.3"/>
   <text x="521" y="352" class="t-fg" font-size="8.5" text-anchor="middle" font-weight="700">DS3231 RTC</text>
   <text x="521" y="367" class="t-mut" font-size="7.5" text-anchor="middle">I2C + CR2032</text>
-  <text x="521" y="380" class="t-mut" font-size="7" text-anchor="middle">11 PM &ndash; 4 AM Clock</text>
+  <text x="521" y="380" class="t-mut" font-size="7" text-anchor="middle">8 PM &ndash; 4 AM Clock</text>
 
-  <!-- Unit 6: ZMCT103C CT Module -->
+  <!-- Unit 6: PZEM-004T v3 100A CT Module -->
   <rect x="462" y="408" width="118" height="68" rx="6" fill="var(--bg-code)" stroke="#38bdf8" stroke-width="1.4"/>
-  <text x="521" y="430" fill="#38bdf8" font-size="8.5" text-anchor="middle" font-weight="700">ZMCT103C CT</text>
-  <text x="521" y="445" class="t-mut" font-size="7.5" text-anchor="middle">Reads Pump 1 Amps</text>
-  <text x="521" y="458" class="t-mut" font-size="7" text-anchor="middle">(Dry-Run Sensor)</text>
+  <text x="521" y="430" fill="#38bdf8" font-size="8.5" text-anchor="middle" font-weight="700">PZEM-004T v3</text>
+  <text x="521" y="445" class="t-mut" font-size="7.5" text-anchor="middle">100A CT · &lt;10A Cut</text>
+  <text x="521" y="458" class="t-mut" font-size="7" text-anchor="middle">(Amps + Monitoring)</text>
 
   <!-- Wires inside Panel (Left -> ESP32) -->
   <path d="M420 105 L462 117" stroke="#f97316" stroke-width="1.6" fill="none"/>
@@ -214,7 +214,7 @@
 
   <!-- Legend -->
   <text x="16" y="562" class="t-mut" font-size="8.5">Orange = 433 MHz Wireless | Green/Yellow = Isolated Sump Float Loops | Purple = 5V Relay Control | Red = 230V AC Motor Power | Blue = CT Sensor</text>
-</svg><figcaption><b>Individual hardware units &amp; physical connections.</b> Every BOM component is shown as its own module: Roof Float &rarr; Roof MCU &rarr; HC-12 TX &rarr; HC-12 RX &rarr; ESP32 (with DS3231, Hi-Link 5V, PC817 Opto, ZMCT103C CT) &rarr; 2-Ch Relay &rarr; Selector Switches &rarr; 25A Contactors &rarr; Motor Starter Boxes.</figcaption></figure>
+</svg><figcaption><b>Individual hardware units &amp; physical connections.</b> Every BOM component is shown as its own module: Roof Float &rarr; Roof MCU &rarr; HC-12 TX &rarr; HC-12 RX &rarr; ESP32 (with DS3231, Hi-Link 5V, PC817 Opto, PZEM-004T v3 100A CT) &rarr; 2-Ch Relay &rarr; Selector Switches &rarr; 25A Contactors &rarr; Motor Starter Boxes.</figcaption></figure>
 
 <h2 id="subsystems">The five subsystems</h2>
 <p>Every part is off-the-shelf, modular, and field-replaceable with zero cloud dependency.</p>
@@ -223,8 +223,8 @@
   <a class="index-row" href="logic.html#pump1">
     <span class="idx-id">P1</span>
     <span class="idx-name">Borewell &rarr; Sump (Greedy Mode)</span>
-    <span class="idx-what">Monitors sump level and motor current. Retries for 45 seconds every hour between 11 PM and 4 AM when groundwater recovers.</span>
-    <span class="idx-cost">CT + Float<small>Dry-Run Safe</small></span>
+    <span class="idx-what">Monitors sump level and motor current. Retries every hour between 8 PM and 4 AM; disconnects immediately if draw drops below 10 A.</span>
+    <span class="idx-cost">&lt;10 A Cut<small>Dry-Run Safe</small></span>
   </a>
   <a class="index-row" href="logic.html#pump2">
     <span class="idx-id">P2</span>
@@ -234,15 +234,15 @@
   </a>
   <a class="index-row" href="hardware.html#pinmap">
     <span class="idx-id">MCU</span>
-    <span class="idx-name">ESP32 + DS3231 RTC Brain</span>
-    <span class="idx-what">Battery-backed real-time clock maintains accurate 11 PM &ndash; 4 AM schedule through multi-hour power cuts without Wi-Fi.</span>
-    <span class="idx-cost">~₹350<small>Offline RTC</small></span>
+    <span class="idx-name">ESP32 + DS3231 RTC + Local Monitor</span>
+    <span class="idx-what">Battery-backed real-time clock maintains accurate 8 PM &ndash; 4 AM schedule offline, with local Wi-Fi JSON/web monitoring when connected.</span>
+    <span class="idx-cost">~₹350<small>Offline + Monitor</small></span>
   </a>
   <a class="index-row" href="hardware.html#roof-unit">
     <span class="idx-id">SNS</span>
-    <span class="idx-name">Floats, HC-12 RF &amp; ZMCT103C CT</span>
-    <span class="idx-what">Roof OHT_Low float over 433 MHz HC-12, sump floats via PC817 optocoupler, and non-invasive CT dry-run detection.</span>
-    <span class="idx-cost">~₹1,130<small>Isolated + RF</small></span>
+    <span class="idx-name">Floats, HC-12 RF &amp; PZEM-004T v3</span>
+    <span class="idx-what">Roof OHT_Low float over 433 MHz HC-12, sump floats via PC817 optocoupler, and 100A PZEM-004T v3 digital RMS amp/volt monitoring.</span>
+    <span class="idx-cost">~₹1,380<small>100A CT + RF</small></span>
   </a>
   <a class="index-row" href="hardware.html#contactors">
     <span class="idx-id">PWR</span>
@@ -257,7 +257,7 @@
   <a class="fact" href="logic.html" style="text-decoration:none; color:inherit;" data-reveal>
     <div class="fact-k">State Machines</div>
     <div class="fact-v" style="font-size:1.3rem;">Control Logic &rarr;</div>
-    <p class="fact-note">Greedy 11 PM &ndash; 4 AM retry loop, 45s dry-run guard, and acceptance test table.</p>
+    <p class="fact-note">Greedy 8 PM &ndash; 4 AM retry loop, &lt;10 A dry-run guard, and acceptance test table.</p>
   </a>
   <a class="fact" href="hardware.html" style="text-decoration:none; color:inherit;" data-reveal>
     <div class="fact-k">Electrical &amp; Pins</div>
